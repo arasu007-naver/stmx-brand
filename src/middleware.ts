@@ -1,8 +1,10 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { checkBasicAuth } from '@/lib/basic-auth';
 
+const PUBLIC_PATHS = new Set(['/api/webhooks/stmx', '/api/stmx-webhook']);
+
 export function middleware(req: NextRequest) {
-  if (req.nextUrl.pathname === '/api/webhooks/stmx' || req.nextUrl.pathname === '/api/stmx-webhook') return NextResponse.next();
+  if (PUBLIC_PATHS.has(req.nextUrl.pathname)) return NextResponse.next();
   const r = checkBasicAuth(
     req.headers.get('authorization'),
     process.env.DEMO_BASIC_AUTH_USER,

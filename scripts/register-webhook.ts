@@ -13,7 +13,7 @@ const fail = (s: string): never => {
 };
 
 const missing = ['STMX_API_BASE_URL', 'STMX_API_KEY', 'PUBLIC_BASE_URL'].filter((k) => !process.env[k]);
-if (missing.length) fail(`환경 변수가 없습니다: ${missing.join(', ')}`);
+if (missing.length) fail(`필요한 환경 변수가 없습니다: ${missing.join(', ')}`);
 
 const BASE = process.env.STMX_API_BASE_URL!.replace(/\/+$/, '');
 const KEY = process.env.STMX_API_KEY!;
@@ -57,14 +57,18 @@ async function main() {
   if (me.status !== 200) fail(`/api/v1/me 실패 (${me.status}): ${me.json.error ?? ''}`);
   const name = String(me.json.business_name ?? me.json.name ?? me.json.company_name ?? '');
   out(`업체: ${name || '(이름 없음)'}`);
-  if (!name.includes('쿨라')) out("경고: 업체 이름에 '쿨라'가 없습니다. 올바른 API 키인지 확인하세요.");
+  if (!name.includes('쿨라')) out("경고: 이 키의 업체가 '쿨라 주식회사'가 아닙니다");
 
   const url = `${PUBLIC}/api/stmx-webhook`;
   const r = await call('PUT', '/api/v1/webhook', { webhook_url: url, ...(args.has('--rotate') ? { rotate_secret: true } : {}) });
   if (r.status !== 200) fail(`등록 실패 (${r.status}): ${r.json.error ?? ''}`);
   out(`webhook_url: ${r.json.webhook_url}`);
-  out(`webhook_secret: ${r.json.webhook_secret}`);
-  out('STMX_WEBHOOK_SECRET에 넣고 서버를 재시작하세요');
+  if (r.json.webhook_secret) {
+    out(`webhook_secret: ${r.json.webhook_secret}`);
+    out('STMX_WEBHOOK_SECRET에 넣고 서버를 재시작하세요');
+  } else {
+    out('기존 시크릿 유지');
+  }
 }
 
 main();
