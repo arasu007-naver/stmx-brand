@@ -1,0 +1,55 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Job {
+  id                String         @id
+  status            String
+  total             Int            @default(0)
+  done              Int            @default(0)
+  failed            Int            @default(0)
+  styleIdCount      Int            @default(0)
+  errorCount        Int            @default(0)
+  webhook           Boolean        @default(false)
+  createdAt         DateTime       @default(now())
+  finishedAt        DateTime?
+  webhookReceivedAt DateTime?
+  items             JobItem[]
+  events            WebhookEvent[]
+}
+
+model JobItem {
+  jobId      String
+  seq        Int
+  ref        String?
+  status     String
+  primeGroup String?
+  styleId    String?
+  styleIds   String   @default("[]")
+  candidates String   @default("[]")
+  axes       String?
+  error      String?
+  elapsedMs  Int?
+  finishedAt DateTime?
+  job        Job      @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@id([jobId, seq])
+}
+
+model WebhookEvent {
+  id         Int      @id @default(autoincrement())
+  jobId      String
+  event      String
+  finishedAt String
+  deliveryId String?
+  payload    String
+  receivedAt DateTime @default(now())
+  job        Job      @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@unique([jobId, event, finishedAt])
+}
