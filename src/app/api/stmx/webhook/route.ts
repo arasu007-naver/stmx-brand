@@ -32,5 +32,5 @@ export async function PUT(req: Request) {
   } catch {
     /* empty body */
   }
-  return relay('PUT', { webhook_url: `${base}/api/webhooks/stmx`, ...(rotate ? { rotate_secret: true } : {}) });
+  return relay('PUT', { webhook_url: `${base}/api/stmx-webhook`, ...(rotate ? { rotate_secret: true } : {}) });
 }

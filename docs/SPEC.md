@@ -25,7 +25,7 @@ STMX 계약의 출처는 vtron HEAD `851f70a4`의 코드입니다. 예전 초안
 - 작업 페이지 `/jobs/[jobId]`와 서버 라우트
   - SSE 중계 `GET /api/stmx/jobs/[jobId]/stream`
   - 폴링·결과 CSV `GET /api/stmx/jobs/[jobId]`
-- 웹훅 수신 `POST /api/webhooks/stmx`: 서명 검증, 타임스탬프 창, 멱등 처리, DB 저장, 스트림 푸시
+- 웹훅 수신 `POST /api/stmx-webhook`(별칭 `/api/webhooks/stmx`): 서명 검증, 타임스탬프 창, 멱등 처리, DB 저장, 스트림 푸시
 - 설정 페이지 `/settings`와 웹훅 등록 프록시 `GET|PUT|DELETE /api/stmx/webhook`
 - Mock STMX 서버 `mock-stmx/` (`npm run mock:stmx`, 기본 포트 4010)
 - `sample-products.csv`를 저장소 루트에 두고 업로드 화면에서 내려받을 수 있게 합니다.
@@ -58,7 +58,10 @@ src/app/api/stmx/jobs/route.ts
 src/app/api/stmx/jobs/[jobId]/route.ts
 src/app/api/stmx/jobs/[jobId]/stream/route.ts
 src/app/api/stmx/webhook/route.ts
-src/app/api/webhooks/stmx/route.ts
+src/app/api/stmx-webhook/route.ts
+src/app/api/webhooks/stmx/route.ts (별칭)
+src/lib/webhook-handler.ts
+scripts/register-webhook.ts (npm run webhook:register)
 src/lib/stmx-client.ts      # 서버 전용(import 'server-only')
 src/lib/webhook-verify.ts   # 서명·타임스탬프 창(순수 함수)
 src/lib/csv-validate.ts     # 클라이언트·서버 공통 선행 검사(순수 함수)
@@ -90,7 +93,7 @@ Mock:
   - `MOCK_STMX_WEBHOOK_BACKOFF_MS`: Mock 재시도 간격. 기본은 STMX와 같은 1분→5분→15분→1시간→3시간이고, 값을 주면 그 값으로 고정합니다.
 
 ### 3. 접근 제어 (`src/middleware.ts`)
-- 보호 대상은 모든 페이지, `/api/stmx/*`, `/sample-products.csv`입니다. 예외는 `/api/webhooks/stmx`와 `_next/static`·`_next/image`·`favicon.ico`뿐입니다.
+- 보호 대상은 모든 페이지, `/api/stmx/*`, `/sample-products.csv`입니다. 예외는 `/api/stmx-webhook`, 별칭 `/api/webhooks/stmx`와 `_next/static`·`_next/image`·`favicon.ico`뿐입니다.
 - `Authorization: Basic …`을 디코드해 `DEMO_BASIC_AUTH_USER`·`DEMO_BASIC_AUTH_PASSWORD`와 비교합니다.
   - 비교는 상수 시간으로 합니다. Edge 런타임이므로 길이를 맞춘 바이트 XOR 누적 비교를 씁니다.
   - 실패하면 401과 `WWW-Authenticate: Basic realm="stmx-brand-demo"`를 돌려줍니다.
@@ -195,7 +198,7 @@ Mock:
 - 상태 코드는 STMX 그대로입니다. 5xx·네트워크 오류는 502입니다.
 - JSON 응답에 item이 있으면 DB JobItem에 공개 필드만 upsert하고 Job 수치를 갱신합니다.
 
-### 10. 웹훅 수신 (`POST /api/webhooks/stmx`)
+### 10. 웹훅 수신 (`POST /api/stmx-webhook`, 별칭 `/api/webhooks/stmx`)
 - `runtime='nodejs'`이고 기본 인증 대상이 아닙니다.
 
 처리 순서:
@@ -218,7 +221,7 @@ Mock:
 
 ### 11. 웹훅 등록 (`/settings`, `/api/stmx/webhook`)
 - `/api/stmx/webhook`은 GET·PUT·DELETE를 STMX `/api/v1/webhook`에 Bearer로 중계합니다.
-- PUT 본문 `{ rotate_secret?: boolean }`을 받으면 서버가 `webhook_url = PUBLIC_BASE_URL + '/api/webhooks/stmx'`로 채워 보냅니다. `PUBLIC_BASE_URL`이 없으면 400입니다.
+- PUT 본문 `{ rotate_secret?: boolean }`을 받으면 서버가 `webhook_url = PUBLIC_BASE_URL + '/api/stmx-webhook'`로 채워 보냅니다. `PUBLIC_BASE_URL`이 없으면 400입니다.
 - 설정 페이지 표시 내용
   - 현재 `webhook_url`과 `has_secret`
   - 등록/시크릿 교체/삭제 버튼
@@ -345,7 +348,7 @@ Vitest로 단위·통합 테스트를, Playwright로 브라우저 E2E를 작성�
 - DELETE 응답: `{ request_id, ok:true }`
 - 실 STMX는 https만, 2048자 이하, localhost·사설 IP 불가(400)입니다.
 
-### 웹훅 POST (STMX → 이 앱 `POST /api/webhooks/stmx`)
+### 웹훅 POST (STMX → 이 앱 `POST /api/stmx-webhook`)
 - 헤더: `Content-Type: application/json`, `User-Agent: STMX-Webhook/1`, `X-STMX-Event: style_id.job.finished`, `X-STMX-Delivery: <uuid, 시도마다 새 값>`, `X-STMX-Timestamp: <unix sec>`, `X-STMX-Signature: sha256=<hex(HMAC-SHA256(secret, ts + '.' + rawBody))>`
 - body:
   ```
@@ -372,7 +375,7 @@ Vitest로 단위·통합 테스트를, Playwright로 브라우저 E2E를 작성�
   data: { type:"webhook_received", job_id, status, total, style_id_count, error_count, finished_at, received_at }
   ```
 - `GET|PUT|DELETE /api/stmx/webhook`
-  - PUT 요청: `{ rotate_secret? }`. URL은 서버가 `PUBLIC_BASE_URL + /api/webhooks/stmx`로 채웁니다.
+  - PUT 요청: `{ rotate_secret? }`. URL은 서버가 `PUBLIC_BASE_URL + /api/stmx-webhook`로 채웁니다.
 - `GET /sample-products.csv`
 
 ## 수용 기준
@@ -393,7 +396,7 @@ Vitest로 단위·통합 테스트를, Playwright로 브라우저 E2E를 작성�
 11. 두 변수가 설정된 상태에서 자격 증명 없이 요청하면 `/`, `/jobs/<uuid>`, `/settings`, `/api/stmx/jobs`, `/sample-products.csv`가 401과 `WWW-Authenticate: Basic realm="stmx-brand-demo"`를 돌려줍니다. 틀린 자격 증명도 401입니다.
 12. 올바른 자격 증명이면 위 경로가 401이 아닌 응답을 돌려줍니다.
 13. `DEMO_BASIC_AUTH_USER` 또는 `DEMO_BASIC_AUTH_PASSWORD`가 없으면 위 보호 경로가 503입니다.
-14. `POST /api/webhooks/stmx`는 자격 증명 없이도 기본 인증 401/503을 받지 않고 서명 검사로 넘어갑니다. 서명이 없으면 401이지만 `WWW-Authenticate` 헤더가 없습니다.
+14. `POST /api/stmx-webhook`는 자격 증명 없이도 기본 인증 401/503을 받지 않고 서명 검사로 넘어갑니다. 서명이 없으면 401이지만 `WWW-Authenticate` 헤더가 없습니다.
 
 ### CSV 선행 검사 (단위)
 15. `validateCsv`가 다음을 허용합니다: 한글 머리글(`상품번호,상품명,카테고리,상품이미지url`) 1행, `이미지url` 머리글, `product` 머리글, BOM이 있는 파일, 정확히 1000행.
@@ -454,8 +457,11 @@ Vitest로 단위·통합 테스트를, Playwright로 브라우저 E2E를 작성�
 - 웹훅 2xx 이후의 비동기 처리는 Next.js `after()`로 한다고 가정했습니다.
 - 웹훅이 로컬 DB에 없는 job_id로 오면 body로 Job 행을 새로 만든다고 가정했습니다.
 - 멱등 중복 확인은 2xx 전에 DB 조회 한 번으로 하고, 경쟁 상황은 unique 제약 충돌을 무시하는 것으로 막는다고 정했습니다.
-- 설정 페이지의 웹훅 등록은 서버 프록시 `/api/stmx/webhook`이 `PUBLIC_BASE_URL + /api/webhooks/stmx`를 채워 보내는 방식으로 정했습니다.
+- 설정 페이지의 웹훅 등록은 서버 프록시 `/api/stmx/webhook`이 `PUBLIC_BASE_URL + /api/stmx-webhook`를 채워 보내는 방식으로 정했습니다.
 - 샘플 CSV 다운로드는 루트 파일을 읽는 route handler `/sample-products.csv`(기본 인증 대상)로 제공한다고 정했습니다.
 - Mock의 실패 행 규칙(`seq % 7 === 0`), Style ID 샘플 목록, 단계 지연(약 1초), 시험용 env(`MOCK_STMX_ITEM_DELAY_MS`, `MOCK_STMX_FAIL_FIRST_WEBHOOK`, `MOCK_STMX_WEBHOOK_BACKOFF_MS`, 짧은 timeout 예산)는 시험 편의를 위해 정했습니다.
 - 후보 유형명 표시를 위해 JobItem에 `candidates`(style_id와 name만) 열을 추가하고 definition 전문은 저장하지 않는다고 정했습니다.
 - 스펙 문서는 `docs/SPEC.md`로 복사해 README에서 링크한다고 정했습니다.
+## 부록: 웹훅 URL 이름·포트 8930·등록 CLI (#22)
+- 수신 경로는 `POST /api/stmx-webhook`이며 `/api/webhooks/stmx`는 호환 별칭입니다(공용 `handleStmxWebhook`). 서비스 포트는 8930입니다(product-crop 기본 포트와 충돌 주의).
+- 등록 절차: `STMX_API_BASE_URL`, `STMX_API_KEY`('쿨라 주식회사' 키), `PUBLIC_BASE_URL`(공개 https 주소)을 `.env`에 넣고 `npm run webhook:register [--rotate|--check|--delete]`를 실행합니다. 출력된 `webhook_secret`을 `STMX_WEBHOOK_SECRET`에 넣고 재시작합니다. API 키는 출력하지 않습니다. stmx-biz는 https 공개 주소만 받으므로 localhost는 Mock에만 등록됩니다.

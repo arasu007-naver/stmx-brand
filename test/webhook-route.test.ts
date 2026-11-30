@@ -7,7 +7,8 @@ vi.mock('next/server', async (orig) => ({
   after: (fn: () => unknown) => { pending.push(Promise.resolve().then(fn)); },
 }));
 
-import { POST } from '@/app/api/webhooks/stmx/route';
+import { POST } from '@/app/api/stmx-webhook/route';
+import { POST as LEGACY_POST } from '@/app/api/webhooks/stmx/route';
 import { db } from '@/lib/db';
 import { signWebhook } from '../mock-stmx/sign';
 
@@ -18,11 +19,11 @@ const body = (o: Record<string, unknown> = {}) => JSON.stringify({
   created_at: '2026-01-01T00:00:00.000Z', finished_at: '2026-01-01T00:01:00.000Z',
   result_url: `/api/v1/style-id/jobs/${JOB}`, stream_url: `/api/v1/job-stream/${JOB}`, ...o,
 });
-function send(raw: string, o: { ts?: number; sig?: string | null; delivery?: string } = {}) {
+function send(raw: string, o: { ts?: number; sig?: string | null; delivery?: string; legacy?: boolean } = {}) {
   const ts = o.ts ?? Math.floor(Date.now() / 1000);
   const headers: Record<string, string> = { 'x-stmx-timestamp': String(ts), 'x-stmx-delivery': o.delivery ?? randomUUID() };
   if (o.sig !== null) headers['x-stmx-signature'] = o.sig ?? signWebhook(SECRET, ts, raw);
-  return POST(new Request('http://localhost/api/webhooks/stmx', { method: 'POST', body: raw, headers }));
+  return (o.legacy ? LEGACY_POST : POST)(new Request('http://localhost/api/stmx-webhook', { method: 'POST', body: raw, headers }));
 }
 const flush = async () => { await Promise.all(pending.splice(0)); };
 
@@ -42,7 +43,7 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-describe('POST /api/webhooks/stmx', () => {
+describe('POST /api/stmx-webhook', () => {
   it('503 when secret missing, nothing logged about the value', async () => {
     delete process.env.STMX_WEBHOOK_SECRET;
     const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -79,6 +80,10 @@ describe('POST /api/webhooks/stmx', () => {
     const d = await send(body());
     expect(await d.json()).toEqual({ ok: true, duplicate: true });
     await flush();
+    expect(await db.webhookEvent.count({ where: { jobId: JOB } })).toBe(1);
+
+    const l = await send(body(), { legacy: true });
+    expect(await l.json()).toEqual({ ok: true, duplicate: true });
     expect(await db.webhookEvent.count({ where: { jobId: JOB } })).toBe(1);
 
     const n = await send(body({ finished_at: '2026-01-01T00:05:00.000Z' }));

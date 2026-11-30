@@ -14,7 +14,7 @@ test('인증 없이는 401', async () => {
     const bad = await fetch(E2E.app + p, { headers: { Authorization: 'Basic ' + Buffer.from('demo:wrong').toString('base64') } });
     expect(bad.status).toBe(401);
   }
-  const wh = await fetch(E2E.app + '/api/webhooks/stmx', { method: 'POST', body: '{}' });
+  const wh = await fetch(E2E.app + '/api/stmx-webhook', { method: 'POST', body: '{}' });
   expect(wh.status).toBe(401);
   expect(wh.headers.get('www-authenticate')).toBeNull();
 });
@@ -44,7 +44,7 @@ test('웹훅 등록 → 샘플 업로드 → 스트림 → 완료 → 웹훅 수
   await page.goto('/settings');
   await page.getByTestId('register').click();
   await expect(page.getByTestId('secret-value')).toHaveText(/^whsec_/);
-  await expect(page.getByTestId('webhook-url')).toContainText('/api/webhooks/stmx');
+  await expect(page.getByTestId('webhook-url')).toContainText('/api/stmx-webhook');
 
   await page.goto('/');
   await page.setInputFiles('[data-testid=csv-input]', SAMPLE);

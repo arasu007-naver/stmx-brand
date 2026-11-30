@@ -17,7 +17,7 @@ npm i
 cp .env.example .env      # 값을 채운다 (아래 표 참고)
 npm run db:push           # SQLite DB 생성
 npm run mock:stmx         # 터미널 1: Mock STMX (http://localhost:4010)
-npm run dev               # 터미널 2: 예제 앱 (http://localhost:3000)
+npm run dev               # 터미널 2: 예제 앱 (http://localhost:8930)
 ```
 `.env` 예시 값(모두 더미):
 ```
@@ -25,13 +25,13 @@ STMX_API_BASE_URL=http://localhost:4010
 STMX_API_KEY=stmx_live_local_dummy
 STMX_WEBHOOK_SECRET=whsec_local_dummy
 MOCK_STMX_WEBHOOK_SECRET=whsec_local_dummy
-PUBLIC_BASE_URL=http://localhost:3000
+PUBLIC_BASE_URL=http://localhost:8930
 DEMO_BASIC_AUTH_USER=demo
 DEMO_BASIC_AUTH_PASSWORD=change-me
 DATABASE_URL=file:./dev.db
 ```
-1. 브라우저에서 `http://localhost:3000`을 열고 기본 인증으로 로그인합니다.
-2. `/settings`에서 **등록**을 눌러 Mock에 웹훅 URL(`PUBLIC_BASE_URL/api/webhooks/stmx`)을 등록합니다. 응답으로 받은 `webhook_secret`은 한 번만 표시되므로 `STMX_WEBHOOK_SECRET`에 넣고 서버를 재시작합니다. (Mock은 `MOCK_STMX_WEBHOOK_SECRET`이 있으면 그 값을 돌려줍니다.)
+1. 브라우저에서 `http://localhost:8930`을 열고 기본 인증으로 로그인합니다.
+2. `/settings`에서 **등록**을 눌러 Mock에 웹훅 URL(`PUBLIC_BASE_URL/api/stmx-webhook`)을 등록합니다. 응답으로 받은 `webhook_secret`은 한 번만 표시되므로 `STMX_WEBHOOK_SECRET`에 넣고 서버를 재시작합니다. (Mock은 `MOCK_STMX_WEBHOOK_SECRET`이 있으면 그 값을 돌려줍니다.)
 3. `/`에서 `sample-products.csv`를 올리면 `/jobs/<job_id>`로 이동해 진행 상황이 채팅 버블로 보입니다.
 
 `.env`는 `.gitignore` 대상이며 커밋하지 않습니다. Mock에서 웹훅 첫 시도를 일부러 실패시키려면 `MOCK_STMX_FAIL_FIRST_WEBHOOK=1` 또는 접수 요청에 `?fail_webhook=1`을 줍니다.
@@ -70,3 +70,17 @@ npm test             # Vitest 단위·통합 (Mock만 사용, 외부 네트워�
 npx playwright install chromium   # 처음 한 번
 npm run test:e2e     # Playwright E2E (예제 앱 + Mock을 자동으로 띄움)
 ```
+
+## 웹훅 수신 경로와 포트
+- 웹훅 수신 경로는 `POST /api/stmx-webhook`입니다. 기존 `POST /api/webhooks/stmx`는 호환 별칭으로 남아 있으며 같은 처리를 합니다. 두 경로 모두 기본 인증 예외입니다.
+- 서비스 포트는 8930입니다(`npm run dev`, `npm run start`). 주의: vtron의 product-crop 서비스 기본 주소(`PRODUCT_CROP_API_URL` 기본 `http://127.0.0.1:8930`)와 포트가 겹칩니다. 같은 머신에서 둘을 함께 띄우면 product-crop 쪽 포트나 `PRODUCT_CROP_API_URL`을 바꿔야 합니다.
+
+## '쿨라 주식회사' 웹훅 등록
+stmx-biz는 https 공개 주소만 받습니다. 따라서 `http://localhost:8930`으로는 Mock에만 등록할 수 있습니다.
+1. stmx-biz 관리자가 /admin/api-mng에서 '쿨라 주식회사'에 발급한 `stmx_live_…` 키를 `STMX_API_KEY`에 넣습니다.
+2. `STMX_API_BASE_URL`에 stmx-biz 오리진을 넣습니다.
+3. `PUBLIC_BASE_URL`에 8930 포트로 띄운 stmx-brand의 공개 https 주소를 넣습니다.
+4. `npm run webhook:register`(또는 `/settings`의 등록 버튼)를 실행합니다. 옵션: `-- --rotate`(시크릿 재발급), `-- --check`(조회만), `-- --delete`(삭제).
+5. 출력된 `webhook_secret`을 `STMX_WEBHOOK_SECRET`에 넣고 서버를 재시작합니다.
+
+대안: stmx-biz 관리자가 업체 상세 모달(BusinessDetailModal)에서 같은 URL(`<공개 https 주소>/api/stmx-webhook`)을 직접 입력하고, 표시되는 secret을 복사합니다.

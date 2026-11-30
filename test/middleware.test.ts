@@ -31,4 +31,11 @@ describe('middleware', () => {
     expect(r.status).toBe(200);
     expect(r.headers.get('www-authenticate')).toBeNull();
   });
+  it('/api/stmx-webhook is exempt, other sub-paths are not', () => {
+    process.env.DEMO_BASIC_AUTH_USER = 'u'; process.env.DEMO_BASIC_AUTH_PASSWORD = 'p';
+    const r = middleware(req('/api/stmx-webhook'));
+    expect(r.status).toBe(200);
+    expect(r.headers.get('www-authenticate')).toBeNull();
+    expect(middleware(req('/api/stmx-webhook/x')).status).toBe(401);
+  });
 });
