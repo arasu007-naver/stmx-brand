@@ -54,6 +54,7 @@ Mock 대신 로컬에서 vtron을 띄운 경우 `STMX_API_BASE_URL`에 그 오�
 | `STMX_WEBHOOK_TOLERANCE_SEC` | 타임스탬프 허용 오차(초), 기본 30000 |
 | `PUBLIC_BASE_URL` | 이 앱의 외부 접근 주소 (웹훅 등록 URL 생성용) |
 | `DEMO_BASIC_AUTH_USER` / `DEMO_BASIC_AUTH_PASSWORD` | HTTP 기본 인증. 하나라도 비면 보호 경로 503 |
+| `SUPABASE_URL` / `SUPABASE_SERVICE_ROLE_KEY` | 시드 스크립트(`npm run demo:seed`) 전용. 서버·스크립트에서만 사용, 커밋 금지 |
 | `DATABASE_URL` | 예 `file:./dev.db` |
 | `MOCK_STMX_PORT` | Mock 포트, 기본 4010 |
 | `MOCK_STMX_API_KEY` | 없거나 `*`이면 `stmx_live_` 접두만 확인 |
@@ -84,3 +85,32 @@ stmx-biz는 https 공개 주소만 받습니다. 따라서 `http://localhost:893
 5. 출력된 `webhook_secret`을 `STMX_WEBHOOK_SECRET`에 넣고 서버를 재시작합니다.
 
 대안: stmx-biz 관리자가 업체 상세 모달(BusinessDetailModal)에서 같은 URL(`<공개 https 주소>/api/stmx-webhook`)을 직접 입력하고, 표시되는 secret을 복사합니다.
+
+## 가상 브랜드 데모(가상상점)
+모바일 앱에서 브랜드 상품 링크 생성·추적을 시험하기 위한 가상 브랜드 **가상상점**(slug `stmx-demo-brand`)과 상품 20개, 가상 구매 페이지(`/shop`)입니다. 상품명·이미지는 STMX에 이미 등록된 `products`에서 가져옵니다.
+
+### 시드 실행
+```bash
+npm run db:push     # 로컬 SQLite에 DemoProduct/DemoOrder 반영
+npm run demo:seed
+```
+필요한 env: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`(공유 Supabase, 시드 전용), `PUBLIC_BASE_URL`, 선택 `STMX_API_BASE_URL`·`STMX_API_KEY`(있으면 현재 키의 업체에 `business_user.brand_id`를 연결, 실패하면 경고만 출력).
+- **`PUBLIC_BASE_URL`은 공개 https 주소여야 `stmx.ai/go` 리다이렉트가 동작합니다**(위 웹훅 제한과 같은 이유). https가 아니면 경고만 출력하고 계속합니다.
+- 원본 상품 후보가 20개 미만이면 아무것도 쓰지 않고 종료 코드 1로 끝납니다. 다시 실행해도 행이 늘지 않습니다(upsert).
+
+### 추적 흐름 (ShopMy 방식)
+1. 크리에이터가 앱에서 LOOX 게시물에 가상 상품을 붙이면 `https://stmx.ai/go/{code}` 링크가 생깁니다.
+2. 클릭하면 STMX가 클릭을 기록하고 `<PUBLIC_BASE_URL>/shop/products/stmxdemo-NN?stmx_click_id=…&utm_*`로 302 보냅니다.
+3. 이 앱이 `stmx_click_id`를 1st-party 쿠키(HttpOnly, 7일, last-click 덮어쓰기)에 보관합니다. utm은 저장하지 않습니다.
+4. `구매하기`를 누르면 서버가 `POST {STMX_API_BASE_URL}/api/v1/commerce/orders`로 전환을 보고합니다(쿠키가 없으면 보고하지 않음). STMX 키는 서버에서만 쓰입니다.
+5. STMX가 크리에이터에게 주문과 커미션을 귀속하고, 결과는 `/shop/orders/{주문번호}`에 표시됩니다.
+
+`/shop` 아래 경로는 기본 인증 없이 공개입니다.
+
+### 데모 확인 절차
+1. 시드를 실행하고 앱을 띄웁니다(`npm run dev`).
+2. 모바일 앱의 상품 검색에서 **초성 검색어 `ㄱㅅㅅㅈ`**(가상상점)를 입력합니다. 전체 이름 `가상상점`으로도 찾을 수 있고, 상품명 초성을 덧붙여(예: `ㄱㅅㅅㅈ ㅂㄹㅇㅈ`) 좁힐 수 있습니다.
+3. 가상 상품을 LOOX 게시물에 붙여 링크를 만들고 클릭합니다.
+4. 상품 페이지가 열리면 `구매하기`를 누르고 주문 페이지에서 `귀속됨`과 STMX 주문 id를 확인합니다.
+
+오프라인 시험: `npm run mock:stmx`를 `STMX_API_BASE_URL=http://localhost:4010`로 쓰면 Mock이 `POST /api/v1/commerce/orders`에 계약대로 응답합니다(uuid click_id → 201 귀속, 같은 주문 id → 200 중복, click_id 없음 → `no_click_id`, 그 밖 → `click_not_found`, 필수 필드 누락 → 400).

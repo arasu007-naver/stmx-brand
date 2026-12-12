@@ -107,3 +107,32 @@ describe('mock-stmx', () => {
     }
   });
 });
+
+describe('mock-stmx commerce orders', () => {
+  const A = '11111111-1111-4111-8111-111111111111';
+  const order = (b: unknown) =>
+    fetch(`${mock.base}/api/v1/commerce/orders`, { method: 'POST', body: JSON.stringify(b), headers: { ...AUTH, 'Content-Type': 'application/json' } });
+  const base = { net_gmv_amount: 1000, currency: 'KRW', purchased_at: new Date().toISOString() };
+
+  it('401 without bearer', async () => {
+    expect((await fetch(`${mock.base}/api/v1/commerce/orders`, { method: 'POST', body: '{}' })).status).toBe(401);
+  });
+  it('201 attributed, 200 duplicate, 200 unattributed, 400 invalid', async () => {
+    const r = await order({ ...base, external_order_id: 'O-1', click_id: A });
+    expect(r.status).toBe(201);
+    const j = await r.json();
+    expect(j).toMatchObject({ attributed: true, duplicate: false, commission: { status: 'pending' } });
+    expect(j.order_id).toBeTruthy();
+    const d = await order({ ...base, external_order_id: 'O-1', click_id: A });
+    expect(d.status).toBe(200);
+    expect(await d.json()).toMatchObject({ duplicate: true, order_id: j.order_id });
+    const n = await order({ ...base, external_order_id: 'O-2', click_id: null });
+    expect(n.status).toBe(200);
+    expect(await n.json()).toMatchObject({ attributed: false, order_id: null, reason: 'no_click_id' });
+    expect((await (await order({ ...base, external_order_id: 'O-3' })).json()).reason).toBe('no_click_id');
+    expect((await (await order({ ...base, external_order_id: 'O-4', click_id: 'zzz' })).json()).reason).toBe('click_not_found');
+    const bad = await order({ click_id: A });
+    expect(bad.status).toBe(400);
+    expect(await bad.json()).toMatchObject({ error: 'INVALID_REQUEST' });
+  });
+});

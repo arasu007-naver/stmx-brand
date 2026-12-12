@@ -280,6 +280,39 @@ async function handleWebhook(req: http.IncomingMessage, res: http.ServerResponse
   json(res, 200, { request_id: randomUUID(), webhook_url: webhookUrl, webhook_secret: first || b.rotate_secret === true ? webhookSecret : undefined });
 }
 
+const seenOrders = new Map<string, string>(); // external_order_id → order_id
+
+async function handleCommerceOrder(req: http.IncomingMessage, res: http.ServerResponse) {
+  const request_id = randomUUID();
+  let b: Record<string, unknown>;
+  try { b = JSON.parse((await readBody(req)).toString('utf8')); } catch { b = {}; }
+  if (!b || typeof b !== 'object' || Array.isArray(b)) b = {};
+  const details: string[] = [];
+  const eid = b.external_order_id;
+  if (typeof eid !== 'string' || eid.length < 1 || eid.length > 120) details.push('external_order_id');
+  const gmv = b.net_gmv_amount;
+  if (typeof gmv !== 'number' || !Number.isInteger(gmv) || gmv < 0) details.push('net_gmv_amount');
+  if (typeof b.purchased_at !== 'string' || Number.isNaN(Date.parse(b.purchased_at))) details.push('purchased_at');
+  if (details.length) return json(res, 400, { request_id, error: 'INVALID_REQUEST', details });
+  const click = b.click_id;
+  const commission = {
+    status: 'pending', rate_bps: 1500, platform_cut_bps: 1800, gross_amount: Math.floor((gmv as number) * 0.15),
+    creator_net_amount: Math.floor((gmv as number) * 0.15 * 0.82), pending_until: new Date(Date.now() + 30 * 86400_000).toISOString(),
+  };
+  const attributedBody = (order_id: string, duplicate: boolean) => ({
+    request_id, order_id, attributed: true, duplicate, creator_id: randomUUID(), affiliate_link_id: randomUUID(), commission,
+  });
+  const existing = seenOrders.get(eid as string);
+  if (existing) return json(res, 200, attributedBody(existing, true));
+  if (click === undefined || click === null || click === '')
+    return json(res, 200, { request_id, attributed: false, order_id: null, reason: 'no_click_id' });
+  if (typeof click !== 'string' || !UUID.test(click))
+    return json(res, 200, { request_id, attributed: false, order_id: null, reason: 'click_not_found' });
+  const order_id = randomUUID();
+  seenOrders.set(eid as string, order_id);
+  json(res, 201, attributedBody(order_id, false));
+}
+
 const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url ?? '/', 'http://mock');
@@ -297,6 +330,7 @@ const server = http.createServer(async (req, res) => {
     if (m && req.method === 'GET') return handleGetJob(res, m[1], url);
     m = /^\/api\/v1\/job-stream\/([^/]+)$/.exec(p);
     if (m && req.method === 'GET') return handleStream(req, res, m[1], url);
+    if (p === '/api/v1/commerce/orders' && req.method === 'POST') return await handleCommerceOrder(req, res);
     if (p === '/api/v1/webhook') return await handleWebhook(req, res);
     return err(res, 404, 'Not Found');
   } catch {

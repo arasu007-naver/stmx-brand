@@ -3,7 +3,22 @@ import { checkBasicAuth } from '@/lib/basic-auth';
 
 const PUBLIC_PATHS = new Set(['/api/webhooks/stmx', '/api/stmx-webhook']);
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const CLICK_COOKIE = 'stmx_click_id';
+
+function shopResponse(req: NextRequest) {
+  const res = NextResponse.next();
+  const id = req.nextUrl.searchParams.get(CLICK_COOKIE);
+  if (id && UUID_RE.test(id)) {
+    const https = req.nextUrl.protocol === 'https:' || req.headers.get('x-forwarded-proto') === 'https';
+    res.cookies.set(CLICK_COOKIE, id, { path: '/', maxAge: 604800, httpOnly: true, sameSite: 'lax', secure: https });
+  }
+  return res;
+}
+
 export function middleware(req: NextRequest) {
+  const path = req.nextUrl.pathname;
+  if (path === '/shop' || path.startsWith('/shop/')) return shopResponse(req);
   if (PUBLIC_PATHS.has(req.nextUrl.pathname)) return NextResponse.next();
   const r = checkBasicAuth(
     req.headers.get('authorization'),

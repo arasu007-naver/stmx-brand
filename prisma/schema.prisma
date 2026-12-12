@@ -53,3 +53,27 @@ model WebhookEvent {
 
   @@unique([jobId, event, finishedAt])
 }
+
+model DemoProduct {
+  id              String      @id
+  name            String
+  imageUrl        String
+  price           Int
+  kind            String
+  sourceProductId String?
+  orders          DemoOrder[]
+}
+
+model DemoOrder {
+  id          String      @id
+  productId   String
+  quantity    Int
+  amount      Int
+  clickId     String?
+  stmxStatus  Int?
+  attributed  Boolean?
+  stmxOrderId String?
+  reason      String?
+  createdAt   DateTime    @default(now())
+  product     DemoProduct @relation(fields: [productId], references: [id])
+}
