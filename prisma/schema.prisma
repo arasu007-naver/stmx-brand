@@ -62,6 +62,7 @@ model DemoProduct {
   kind            String
   sourceProductId String?
   orders          DemoOrder[]
+  code            ProductCode?
 }
 
 model DemoOrder {
@@ -76,4 +77,15 @@ model DemoOrder {
   reason      String?
   createdAt   DateTime    @default(now())
   product     DemoProduct @relation(fields: [productId], references: [id])
+}
+
+model ProductCode {
+  productId      String      @id
+  qrPayload      String
+  qrPng          String // data:image/png;base64,...
+  barcodeFormat  String      @default("code128")
+  barcodePayload String
+  barcodePng     String // data:image/png;base64,...
+  generatedAt    DateTime    @default(now())
+  product        DemoProduct @relation(fields: [productId], references: [id], onDelete: Cascade)
 }

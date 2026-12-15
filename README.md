@@ -114,3 +114,19 @@ npm run demo:seed
 4. 상품 페이지가 열리면 `구매하기`를 누르고 주문 페이지에서 `귀속됨`과 STMX 주문 id를 확인합니다.
 
 오프라인 시험: `npm run mock:stmx`를 `STMX_API_BASE_URL=http://localhost:4010`로 쓰면 Mock이 `POST /api/v1/commerce/orders`에 계약대로 응답합니다(uuid click_id → 201 귀속, 같은 주문 id → 200 중복, click_id 없음 → `no_click_id`, 그 밖 → `click_not_found`, 필수 필드 누락 → 400).
+
+## 상품 QR 코드·바코드 생성
+로컬 SQLite의 `DemoProduct` 상품마다 QR 코드와 바코드(Code128) PNG를 만들어 `ProductCode` 테이블에 저장합니다. 공유 Supabase는 읽거나 쓰지 않습니다.
+
+- 선행 조건: `npm run db:push`(ProductCode 테이블 반영), 상품 시드(`DemoProduct` 행 존재)
+- 실행:
+```bash
+npm run codes:generate                      # 전체 상품
+npm run codes:generate -- --id stmxdemo-01  # 한 상품만
+```
+- 필요한 env: `PUBLIC_BASE_URL`(없으면 종료 코드 1). `.env`, `.env.local`을 읽습니다.
+- 저장 위치와 형식: `ProductCode` 테이블(`productId` 1:1). `qrPng`, `barcodePng`는 `data:image/png;base64,...` 문자열입니다. 다시 실행하면 upsert로 덮어씁니다(`generatedAt` 갱신).
+- 담기는 내용
+  - QR: `<PUBLIC_BASE_URL>/shop/products/<id>`(상품 판매 페이지 URL, 오류 정정 M)
+  - 바코드: 상품 id 그대로(Code128, 사내 식별용이며 GS1 등록 코드가 아닙니다)
+- 한 상품이 실패해도 나머지는 계속 처리하고, 실패가 1건 이상이면 종료 코드 1입니다.
