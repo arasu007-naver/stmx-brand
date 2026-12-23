@@ -12,6 +12,7 @@
     "webhook:register": "tsx scripts/register-webhook.ts",
     "mock:stmx": "tsx mock-stmx/server.ts",
     "demo:seed": "tsx scripts/seed-demo-brand.ts",
+    "demo:seed-local": "tsx scripts/seed-demo-products-local.ts",
     "codes:generate": "tsx scripts/generate-product-codes.ts",
     "db:push": "prisma db push",
     "test": "vitest run",

@@ -55,14 +55,41 @@ model WebhookEvent {
 }
 
 model DemoProduct {
-  id              String      @id
-  name            String
-  imageUrl        String
-  price           Int
-  kind            String
-  sourceProductId String?
-  orders          DemoOrder[]
-  code            ProductCode?
+  id                   String         @id
+  no                   Int?
+  productNo            String?
+  sku                  String?
+  name                 String
+  imageUrl             String
+  price                Int
+  regularPrice         Int?
+  instantDiscountPrice Int?
+  finalPrice           Int?
+  originalUrl          String?
+  store                String?
+  kind                 String
+  sourceProductId      String?
+  orders               DemoOrder[]
+  clicks               DemoClickLog[]
+  code                 ProductCode?
+}
+
+model DemoClickLog {
+  id          Int          @id @default(autoincrement())
+  clickId     String
+  productId   String?
+  path        String
+  utmSource   String?
+  utmMedium   String?
+  utmCampaign String?
+  utmContent  String?
+  referrer    String?
+  userAgent   String?
+  createdAt   DateTime     @default(now())
+  product     DemoProduct? @relation(fields: [productId], references: [id], onDelete: SetNull)
+
+  @@index([clickId])
+  @@index([createdAt])
 }
 
 model DemoOrder {
