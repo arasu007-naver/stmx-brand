@@ -14,11 +14,12 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
     <div className="shop-shell">
       <header className="shop-header">
         <div className="shop-header-inner">
-          <Link href="/shop" className="shop-brand">
+          <Link href="/" className="shop-brand">
             <span className="shop-brand-title">ROSA.K</span>
             <span className="shop-brand-sub">DEMO BRAND STOREFRONT</span>
           </Link>
           <nav className="shop-nav">
+            <Link href="/">홈</Link>
             <Link href="/shop">전체 상품</Link>
             <Link href="/shop/logs">트래킹 · 주문 로그</Link>
             {clickId ? (

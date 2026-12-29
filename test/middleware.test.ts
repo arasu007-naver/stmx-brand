@@ -5,7 +5,7 @@ import { middleware } from '@/middleware';
 const req = (path: string, auth?: string) =>
   new NextRequest(`http://localhost:3000${path}`, { headers: auth ? { authorization: auth } : {} });
 const good = 'Basic ' + Buffer.from('u:p').toString('base64');
-const PATHS = ['/', '/jobs/00000000-0000-4000-8000-000000000000', '/settings', '/api/stmx/jobs', '/sample-products.csv'];
+const PATHS = ['/upload', '/jobs/00000000-0000-4000-8000-000000000000', '/settings', '/api/stmx/jobs', '/sample-products.csv'];
 
 afterEach(() => { delete process.env.DEMO_BASIC_AUTH_USER; delete process.env.DEMO_BASIC_AUTH_PASSWORD; });
 

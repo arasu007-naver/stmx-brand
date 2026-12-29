@@ -18,11 +18,17 @@ test.afterAll(() => db.$disconnect());
 test.describe('가상상점', () => {
   test.use(noAuth);
 
-  test('인증 없이 공개, 그 밖은 401, 없는 상품 404', async () => {
+  test('인증 없이 공개, 그 밖은 401, 없는 상품 404', async ({ page }) => {
+    expect((await fetch(`${E2E.app}/`)).status).toBe(200);
     expect((await fetch(`${E2E.app}/shop`)).status).toBe(200);
     expect((await fetch(`${E2E.app}/shop/products/stmxdemo-01`)).status).toBe(200);
     expect((await fetch(`${E2E.app}/shop/products/nope`)).status).toBe(404);
     expect((await fetch(`${E2E.app}/settings`)).status).toBe(401);
+    expect((await fetch(`${E2E.app}/upload`)).status).toBe(401);
+
+    await page.goto('/');
+    await expect(page.getByTestId('demo-home-hero')).toBeVisible();
+    await expect(page.getByTestId('home-product-card')).toHaveCount(20);
   });
 
   test('목록 20개, 쿠키 덮어쓰기, 구매 → 귀속, 키 비노출', async ({ page, context, request }) => {

@@ -7,7 +7,7 @@ process.env.DATABASE_URL = 'file:./e2e.db';
 const SAMPLE = path.join(process.cwd(), 'sample-products.csv');
 
 test('인증 없이는 401', async () => {
-  for (const p of ['/', '/settings', '/api/stmx/jobs', '/sample-products.csv', '/jobs/00000000-0000-4000-8000-000000000000']) {
+  for (const p of ['/upload', '/settings', '/api/stmx/jobs', '/sample-products.csv', '/jobs/00000000-0000-4000-8000-000000000000']) {
     const r = await fetch(E2E.app + p);
     expect(r.status).toBe(401);
     expect(r.headers.get('www-authenticate')).toBe('Basic realm="stmx-brand-demo"');
@@ -22,7 +22,7 @@ test('인증 없이는 401', async () => {
 test('선행 검사 실패 시 네트워크 요청 없음', async ({ page }) => {
   const reqs: string[] = [];
   page.on('request', (r) => { if (r.url().includes('/api/stmx/jobs')) reqs.push(r.url()); });
-  await page.goto('/');
+  await page.goto('/upload');
   await page.setInputFiles('[data-testid=csv-input]', { name: 'bad.csv', mimeType: 'text/csv', buffer: Buffer.from('a,b\n1,2\n') });
   await expect(page.getByTestId('upload-error')).toContainText('이미지 열');
   await page.getByTestId('upload-btn').click();
@@ -46,7 +46,7 @@ test('웹훅 등록 → 샘플 업로드 → 스트림 → 완료 → 웹훅 수
   await expect(page.getByTestId('secret-value')).toHaveText(/^whsec_/);
   await expect(page.getByTestId('webhook-url')).toContainText('/api/stmx-webhook');
 
-  await page.goto('/');
+  await page.goto('/upload');
   await page.setInputFiles('[data-testid=csv-input]', SAMPLE);
   await expect(page.getByTestId('check-ok')).toContainText('25');
   await page.getByTestId('upload-btn').click();
@@ -100,7 +100,7 @@ test('웹훅 등록 → 샘플 업로드 → 스트림 → 완료 → 웹훅 수
 
 test('SSE 불가 시 폴링 폴백으로 완료', async ({ page }) => {
   await page.route('**/api/stmx/jobs/*/stream*', (r) => r.fulfill({ status: 503, body: 'x' }));
-  await page.goto('/');
+  await page.goto('/upload');
   await page.setInputFiles('[data-testid=csv-input]', SAMPLE);
   await page.getByTestId('upload-btn').click();
   await page.waitForURL(/\/jobs\//);

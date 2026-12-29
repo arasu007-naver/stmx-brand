@@ -21,7 +21,13 @@ function shopResponse(req: NextRequest) {
 
 export function middleware(req: NextRequest) {
   const path = req.nextUrl.pathname;
-  if (path === '/shop' || path.startsWith('/shop/') || path === '/products' || path.startsWith('/products/')) {
+  if (
+    path === '/' ||
+    path === '/shop' ||
+    path.startsWith('/shop/') ||
+    path === '/products' ||
+    path.startsWith('/products/')
+  ) {
     return shopResponse(req);
   }
   if (PUBLIC_PATHS.has(req.nextUrl.pathname)) return NextResponse.next();

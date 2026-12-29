@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type CSSProperties } from 'react';
 
 export type CatalogItem = {
   id: string;
@@ -121,15 +121,18 @@ export function CatalogClient({ products }: { products: CatalogItem[] }) {
         표시 중: <strong>{filtered.length}</strong> / 전체 {products.length}개 상품
       </p>
 
-      <ul data-testid="shop-list" className="shop-grid">
-        {filtered.map((p) => {
+      <ul key={`${category}-${sort}`} data-testid="shop-list" className="shop-grid">
+        {filtered.map((p, idx) => {
           const finalPrice = p.finalPrice ?? p.price;
           const rate = discountRate(p.regularPrice, finalPrice);
+          const staggerStyle = { '--item-delay': `${(idx % 8) * 45}ms` } as CSSProperties;
           return (
-            <li key={p.id} data-testid="shop-item" className="shop-card">
+            <li key={p.id} data-testid="shop-item" className="shop-card is-revealed" style={staggerStyle}>
               <a href={`/shop/products/${p.id}`} className="shop-card-img-wrap">
+                {rate > 0 && <span className="shop-card-badge">-{rate}%</span>}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={p.imageUrl} alt={p.name} className="shop-card-img" loading="lazy" />
+                <span className="shop-card-cta">상세 보기</span>
               </a>
               <div className="shop-card-body">
                 <div className="shop-card-meta">
