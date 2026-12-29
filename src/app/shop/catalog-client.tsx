@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useState, type CSSProperties } from 'react';
+import { matchCategory, type CategoryKey } from '@/lib/shop-category';
 
 export type CatalogItem = {
   id: string;
@@ -9,12 +10,12 @@ export type CatalogItem = {
   sku: string | null;
   name: string;
   imageUrl: string;
+  soldOut: boolean;
   price: number;
   regularPrice: number | null;
   finalPrice: number | null;
 };
 
-type CategoryKey = 'all' | 'tote' | 'shoulder' | 'cross' | 'slg';
 type SortKey = 'no' | 'price_asc' | 'price_desc' | 'discount_desc';
 
 const CATEGORIES: { key: CategoryKey; label: string }[] = [
@@ -23,27 +24,9 @@ const CATEGORIES: { key: CategoryKey; label: string }[] = [
   { key: 'shoulder', label: '숄더 · 호보' },
   { key: 'cross', label: '크로스 · 슬링 · 버킷' },
   { key: 'slg', label: '지갑 · 액세서리' },
+  { key: 'golf', label: '골프 (PRIVEE)' },
+  { key: 'etc', label: '스트랩 · 참 · 소품' },
 ];
-
-function matchCategory(name: string, cat: CategoryKey): boolean {
-  if (cat === 'all') return true;
-  if (cat === 'tote') return name.includes('토트') || name.includes('쇼퍼') || name.includes('보스톤');
-  if (cat === 'shoulder') return name.includes('숄더') || name.includes('호보') || name.includes('바게트');
-  if (cat === 'cross') {
-    return (
-      name.includes('크로스') ||
-      name.includes('슬링') ||
-      name.includes('버킷') ||
-      name.includes('메신져') ||
-      name.includes('백팩') ||
-      name.includes('클러치')
-    );
-  }
-  if (cat === 'slg') {
-    return name.includes('지갑') || name.includes('여권') || name.includes('러기지택') || name.includes('케이스');
-  }
-  return true;
-}
 
 function discountRate(regularPrice: number | null, finalPrice: number): number {
   if (!regularPrice || regularPrice <= finalPrice) return 0;
@@ -129,7 +112,11 @@ export function CatalogClient({ products }: { products: CatalogItem[] }) {
           return (
             <li key={p.id} data-testid="shop-item" className="shop-card is-revealed" style={staggerStyle}>
               <a href={`/shop/products/${p.id}`} className="shop-card-img-wrap">
-                {rate > 0 && <span className="shop-card-badge">-{rate}%</span>}
+                {p.soldOut ? (
+                  <span className="shop-card-badge">품절</span>
+                ) : (
+                  rate > 0 && <span className="shop-card-badge">-{rate}%</span>
+                )}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={p.imageUrl} alt={p.name} className="shop-card-img" loading="lazy" />
                 <span className="shop-card-cta">상세 보기</span>

@@ -115,6 +115,20 @@ npm run demo:seed
 
 오프라인 시험: `npm run mock:stmx`를 `STMX_API_BASE_URL=http://localhost:4010`로 쓰면 Mock이 `POST /api/v1/commerce/orders`에 계약대로 응답합니다(uuid click_id → 201 귀속, 같은 주문 id → 200 중복, click_id 없음 → `no_click_id`, 그 밖 → `click_not_found`, 필수 필드 누락 → 400).
 
+## ROSA.K 상품을 쇼핑몰 내용으로 맞추기
+상점의 상품은 Cafe24 쇼핑몰 `rosakfashion`의 공개 상품입니다.
+```bash
+npm run demo:fetch-cafe24    # 쇼핑몰을 읽어 src/data/rosak-products.json 을 다시 만든다
+npm run demo:import-cafe24   # 그 파일을 로컬 SQLite(DemoProduct)에 반영한다 (-- --dry-run 은 확인만)
+npm run -s demo:app-sql > ../stmx-web/sqls/replace_rosak_with_cafe24_products.sql   # 모바일 앱(공유 Supabase)용 SQL. 실행은 SQL Editor 에서
+```
+- 이름·가격은 DB에, 추가 사진·상세 이미지·옵션·품절 여부는 `src/data/rosak-products.json`에 있습니다.
+- 상품 id(`DEMO-NNN`)는 품번으로 이어받습니다. 크리에이터 링크와 주문이 이 id에 걸려 있으므로 손으로 바꾸지 않습니다.
+- 구매 버튼은 rosakfashion 상품 페이지로 이동합니다. 이 구매는 아직 STMX 전환으로 보고되지 않습니다(Cafe24 주문 웹훅 필요). 쇼핑몰 상품이 아닌 시드 상품(`stmxdemo-NN`)은 결제 시뮬레이션을 그대로 씁니다.
+- 앱의 제휴 링크는 이 상점을 거치지 않고 rosakfashion 상세페이지로 바로 갑니다(위 앱용 SQL이 정합니다).
+- 쇼핑몰에서 사라진 상품은 `retired`에 남고 목록에서만 빠집니다. DB에 행이 있으면 상세페이지는 열리지만 살 수 없고, DB에서 지운 상품은 404입니다. `retired`의 id는 다시 쓰지 않도록 지우지 않습니다.
+- `demo:seed-local`과 `demo:update-images`는 예전 행사 상품 100개용입니다. 실행하면 상품이 옛 내용으로 돌아갑니다.
+
 ## 상품 QR 코드·바코드 생성
 로컬 SQLite의 `DemoProduct` 상품마다 QR 코드와 바코드(Code128) PNG를 만들어 `ProductCode` 테이블에 저장합니다. 공유 Supabase는 읽거나 쓰지 않습니다.
 

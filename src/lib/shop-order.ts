@@ -1,3 +1,4 @@
+import { isPurchasable } from './rosak-catalog';
 import 'server-only';
 import { randomInt } from 'node:crypto';
 import { db } from '@/lib/db';
@@ -56,6 +57,7 @@ export async function placeOrder(productId: string, quantity: number, clickId: s
   if (!Number.isInteger(quantity) || quantity < 1 || quantity > 10) throw new ShopError(400, '수량은 1~10입니다.');
   const product = await db.demoProduct.findUnique({ where: { id: productId } });
   if (!product) throw new ShopError(404, '상품을 찾을 수 없습니다.');
+  if (!isPurchasable(productId)) throw new ShopError(409, '품절되었거나 판매가 끝난 상품입니다.');
   const createdAt = new Date();
   const id = newOrderId(createdAt);
   const amount = product.price * quantity;

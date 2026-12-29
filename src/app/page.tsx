@@ -3,6 +3,7 @@ import { cookies } from 'next/headers';
 import Link from 'next/link';
 import type { CSSProperties } from 'react';
 import { db } from '@/lib/db';
+import { retiredIds, rosakDetail } from '@/lib/rosak-catalog';
 import { ClickTracker } from './shop/click-tracker';
 import { HomeProductGrid } from './home-product-grid';
 import './shop/shop.css';
@@ -13,6 +14,7 @@ export default async function DemoHomePage() {
   const [cookieStore, products] = await Promise.all([
     cookies(),
     db.demoProduct.findMany({
+      where: { id: { notIn: retiredIds } },
       orderBy: [{ no: 'asc' }, { id: 'asc' }],
     }),
   ]);
@@ -84,7 +86,7 @@ export default async function DemoHomePage() {
         {products.length === 0 ? (
           <div className="shop-panel">
             <p>
-              등록된 데모 상품이 없습니다. <code>npm run demo:seed-local</code>을 실행하세요.
+              등록된 데모 상품이 없습니다. <code>npm run demo:import-cafe24</code>을 실행하세요.
             </p>
           </div>
         ) : (
@@ -95,6 +97,7 @@ export default async function DemoHomePage() {
               productNo: p.productNo,
               name: p.name,
               imageUrl: p.imageUrl,
+              soldOut: rosakDetail(p.id)?.soldOut ?? false,
               price: p.price,
               regularPrice: p.regularPrice,
               finalPrice: p.finalPrice,

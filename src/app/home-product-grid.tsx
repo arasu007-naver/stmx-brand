@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { matchCategory, type CategoryKey } from '@/lib/shop-category';
 
 export type HomeProductItem = {
   id: string;
@@ -8,12 +9,12 @@ export type HomeProductItem = {
   productNo: string | null;
   name: string;
   imageUrl: string;
+  soldOut: boolean;
   price: number;
   regularPrice: number | null;
   finalPrice: number | null;
 };
 
-type CategoryKey = 'all' | 'tote' | 'shoulder' | 'cross' | 'slg';
 
 const CATEGORIES: { key: CategoryKey; label: string }[] = [
   { key: 'all', label: '전체 컬렉션' },
@@ -21,27 +22,9 @@ const CATEGORIES: { key: CategoryKey; label: string }[] = [
   { key: 'shoulder', label: '숄더 · 호보' },
   { key: 'cross', label: '크로스 · 버킷' },
   { key: 'slg', label: '지갑 · 액세서리' },
+  { key: 'golf', label: '골프 (PRIVEE)' },
+  { key: 'etc', label: '스트랩 · 참 · 소품' },
 ];
-
-function matchCategory(name: string, cat: CategoryKey): boolean {
-  if (cat === 'all') return true;
-  if (cat === 'tote') return name.includes('토트') || name.includes('쇼퍼') || name.includes('보스톤');
-  if (cat === 'shoulder') return name.includes('숄더') || name.includes('호보') || name.includes('바게트');
-  if (cat === 'cross') {
-    return (
-      name.includes('크로스') ||
-      name.includes('슬링') ||
-      name.includes('버킷') ||
-      name.includes('메신져') ||
-      name.includes('백팩') ||
-      name.includes('클러치')
-    );
-  }
-  if (cat === 'slg') {
-    return name.includes('지갑') || name.includes('여권') || name.includes('러기지택') || name.includes('케이스');
-  }
-  return true;
-}
 
 function discountRate(regularPrice: number | null, finalPrice: number): number {
   if (!regularPrice || regularPrice <= finalPrice) return 0;
@@ -111,7 +94,7 @@ export function HomeProductGrid({ products }: { products: HomeProductItem[] }) {
         <div>
           <h2>제품 컬렉션</h2>
           <p className="home-section-sub">
-            총 {filtered.length}개 아이템 중 {visible.length}개 표시 — 카드를 선택하면 상세 판매 및 STMX 귀속 결제 페이지로 이동합니다.
+            총 {filtered.length}개 아이템 중 {visible.length}개 표시 — 카드를 선택하면 상세 판매 페이지로 이동합니다.
           </p>
         </div>
 
@@ -155,7 +138,11 @@ export function HomeProductGrid({ products }: { products: HomeProductItem[] }) {
               style={staggerStyle}
             >
               <a href={`/shop/products/${p.id}`} className="shop-card-img-wrap">
-                {rate > 0 && <span className="shop-card-badge">-{rate}%</span>}
+                {p.soldOut ? (
+                  <span className="shop-card-badge">품절</span>
+                ) : (
+                  rate > 0 && <span className="shop-card-badge">-{rate}%</span>
+                )}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={p.imageUrl}

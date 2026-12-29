@@ -1,6 +1,7 @@
 import { cookies } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { db } from '@/lib/db';
+import { isPurchasable, isRetired, rosakDetail } from '@/lib/rosak-catalog';
 import { UUID_RE } from '@/lib/stmx-client';
 
 export const dynamic = 'force-dynamic';
@@ -21,6 +22,9 @@ export default async function ProductPage({ params, searchParams }: Props) {
   const sp = await searchParams;
   const p = await db.demoProduct.findUnique({ where: { id } });
   if (!p) notFound();
+
+  const detail = rosakDetail(p.id);
+  const purchasable = isPurchasable(p.id);
 
   const cookieStore = await cookies();
   const queryClickId = firstParam(sp.stmx_click_id) ?? firstParam(sp.click_id);
@@ -46,6 +50,18 @@ export default async function ProductPage({ params, searchParams }: Props) {
         <div>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={p.imageUrl} alt={p.name} className="shop-detail-img" />
+          {detail && detail.images.length > 1 && (
+            <ul className="shop-detail-gallery" data-testid="product-gallery">
+              {detail.images.slice(1).map((src, i) => (
+                <li key={src}>
+                  <a href={src} target="_blank" rel="noreferrer">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={src} alt={`${p.name} 사진 ${i + 2}`} loading="lazy" />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
 
         <div className="shop-detail-info">
@@ -78,6 +94,23 @@ export default async function ProductPage({ params, searchParams }: Props) {
             </div>
           </div>
 
+          {detail && (detail.options.length > 0 || detail.origin) && (
+            <dl className="shop-dl" data-testid="product-spec">
+              {detail.options.length > 0 && (
+                <>
+                  <dt>옵션</dt>
+                  <dd>{detail.options.map((o) => (o.soldOut ? `${o.value} (품절)` : o.value)).join(', ')}</dd>
+                </>
+              )}
+              {detail.origin && (
+                <>
+                  <dt>원산지</dt>
+                  <dd>{detail.origin}</dd>
+                </>
+              )}
+            </dl>
+          )}
+
           {activeClickId ? (
             <div className="shop-tracking-banner active" data-testid="tracking-status">
               <strong>STMX 트래킹 활성 (1st-party 쿠키 · 7일 귀속)</strong>
@@ -99,31 +132,53 @@ export default async function ProductPage({ params, searchParams }: Props) {
             </div>
           )}
 
-          <form method="post" action="/shop/api/orders" className="shop-buy-form">
-            <input type="hidden" name="productId" value={p.id} />
-            <label className="shop-qty-label">
-              수량
-              <input
-                type="number"
-                name="quantity"
-                min={1}
-                max={10}
-                defaultValue={1}
-                required
-                className="shop-qty-input"
-              />
-            </label>
-            <button type="submit" data-testid="buy" className="shop-buy-btn">
-              구매하기 (결제 시뮬레이션)
-            </button>
-          </form>
+          {detail && purchasable ? (
+            <>
+              <a href={detail.url} data-testid="buy-external" className="shop-buy-btn shop-buy-link">
+                로사케이 공식몰에서 구매하기
+              </a>
+              <p style={{ fontSize: 12, color: '#78716c', margin: 0 }}>
+                로사케이 공식 온라인 스토어의 상품 페이지로 이동합니다. 옵션 선택과 결제는 공식몰에서 진행됩니다.
+              </p>
+            </>
+          ) : (
+            <>
+              <form method="post" action="/shop/api/orders" className="shop-buy-form">
+                <input type="hidden" name="productId" value={p.id} />
+                <label className="shop-qty-label">
+                  수량
+                  <input
+                    type="number"
+                    name="quantity"
+                    min={1}
+                    max={10}
+                    defaultValue={1}
+                    required
+                    className="shop-qty-input"
+                  />
+                </label>
+                <button type="submit" data-testid="buy" className="shop-buy-btn" disabled={!purchasable}>
+                  {purchasable ? '구매하기 (결제 시뮬레이션)' : isRetired(p.id) ? '판매 종료' : '품절'}
+                </button>
+              </form>
 
-          <p style={{ fontSize: 12, color: '#78716c', margin: 0 }}>
-            실제 결제 없이 주문을 생성하고, 저장된 <code>click_id</code>와 주문 정보를 STMX 웹훅(
-            <code>/api/v1/commerce/orders</code>)으로 전송합니다.
-          </p>
+              <p style={{ fontSize: 12, color: '#78716c', margin: 0 }}>
+                실제 결제 없이 주문을 생성하고, 저장된 <code>click_id</code>와 주문 정보를 STMX 웹훅(
+                <code>/api/v1/commerce/orders</code>)으로 전송합니다.
+              </p>
+            </>
+          )}
         </div>
       </section>
+
+      {detail && detail.detailImages.length > 0 && (
+        <section className="shop-detail-body" aria-label="상품 상세 정보" data-testid="product-detail-images">
+          {detail.detailImages.map((src, i) => (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img key={src} src={src} alt={`${p.name} 상세 이미지 ${i + 1}`} loading="lazy" />
+          ))}
+        </section>
+      )}
     </main>
   );
 }
