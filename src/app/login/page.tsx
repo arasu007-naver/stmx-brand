@@ -9,6 +9,7 @@ import { retiredIds, rosakDetail } from '@/lib/rosak-catalog';
 import { cached } from '@/lib/ttl-cache';
 import { Pager } from '../shop/pager';
 import { ProductCard } from '../shop/product-card';
+import stmxLogo from '@/assets/stmx-logo-dark.svg';
 import { LogInFormModal } from './log-in-form-modal';
 import '../shop/shop.css';
 
@@ -29,7 +30,9 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
     <div className="shop-shell">
       <header className="shop-header">
         <div className="shop-header-inner">
-          <span className="shop-brand-title">STMX</span>
+          {/* stmx-web 상단바(LooxTopBar)와 같은 로고 · 같은 크기 */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={stmxLogo.src} alt="STMX" width={97} height={22} />
           <div role="group" aria-label="계정">
             <LogInFormModal />
           </div>

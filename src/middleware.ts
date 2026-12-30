@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { checkBasicAuth } from '@/lib/basic-auth';
 
-const PUBLIC_PATHS = new Set(['/api/webhooks/stmx', '/api/stmx-webhook', '/login', '/api/brand/login', '/api/brand/logout']);
+const PUBLIC_PATHS = new Set(['/api/webhooks/stmx', '/api/stmx-webhook', '/login', '/api/brand/login', '/api/brand/logout', '/icon.png', '/apple-icon.png']);
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const CLICK_COOKIE = 'stmx_click_id';

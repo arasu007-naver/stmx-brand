@@ -17,6 +17,7 @@ describe('데모 홈(/) 및 /shop 공개 경로와 click id 쿠키', () => {
       expect(middleware(req(p)).status).toBe(200);
     for (const p of ['/upload', '/settings', '/shopx', '/shop-x/a']) expect(middleware(req(p)).status).toBe(401);
     expect(middleware(req('/api/stmx-webhook')).status).toBe(200);
+    for (const p of ['/icon.png', '/apple-icon.png']) expect(middleware(req(p)).status).toBe(200);
   });
   it('uuid면 홈(/)과 /shop 모두 쿠키 설정(HttpOnly, Lax, 7일), 다시 오면 덮어쓴다', () => {
     const rHome = middleware(req(`/?stmx_click_id=${A}&utm_source=stmx`));
