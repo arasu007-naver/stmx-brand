@@ -72,11 +72,13 @@ model DemoProduct {
   store                String?
   kind                 String
   sourceProductId      String?
+  /// 상품 정보가 마지막으로 바뀐 때. 이 칼럼이 생기기 전의 상품은 비어 있고, 최신순에서 뒤로 간다.
+  updatedAt            DateTime?      @updatedAt
   orders               DemoOrder[]
   clicks               DemoClickLog[]
   code                 ProductCode?
 
-  @@index([brandSlug])
+  @@index([brandSlug, updatedAt])
 }
 
 /// 브랜드 담당자의 로그인 상태. 쿠키에는 무작위 토큰만 두고 여기에는 그 해시만 둔다.

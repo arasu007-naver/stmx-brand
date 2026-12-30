@@ -9,9 +9,10 @@ const noAuth = { httpCredentials: undefined };
 
 async function login(page: Page, email: string, password = 'pass-1234') {
   await page.goto('/login');
+  await page.getByRole('button', { name: '로그인', exact: true }).click();
   await page.getByLabel('이메일').fill(email);
   await page.getByLabel('비밀번호').fill(password);
-  await page.getByRole('button', { name: '로그인' }).click();
+  await page.getByRole('button', { name: '확인', exact: true }).click();
 }
 
 test.beforeAll(async () => {
@@ -70,6 +71,43 @@ test.describe('가상상점', () => {
     await login(page, 'other@brand.test');
     await expect(page.getByTestId('shop-item')).toHaveCount(1);
     await expect(page.getByText('토트 · 쇼퍼')).toHaveCount(0);
+  });
+
+  test('첫 화면은 로그인 없이 브랜드별 상품을 최신 갱신순으로 24개씩 보여 준다', async ({ page }) => {
+    const id = (i: number) => `page-${String(i).padStart(2, '0')}`;
+    for (let i = 1; i <= 30; i++)
+      await db.demoProduct.create({ data: { id: id(i), name: `쪽 상품 ${i}`, imageUrl: 'https://img.test/p.jpg', price: 1000, kind: 'top', updatedAt: new Date(Date.UTC(2030, 0, i)) } });
+    await db.demoProduct.updateMany({ where: { id: 'stmxdemo-07' }, data: { updatedAt: null } });
+
+    await page.goto('/login');
+    const items = page.getByTestId('shop-item');
+    const chips = page.getByRole('navigation', { name: '브랜드' }).getByRole('link');
+    await expect(chips).toHaveText(['ROSA.K', '다른 브랜드']);
+    await expect(chips.first()).toHaveAttribute('aria-current', 'true');
+    await expect(page.getByTestId('total')).toHaveText('총 50개 상품');
+    await expect(items).toHaveCount(24);
+    await expect(items.first()).toContainText('쪽 상품 30');
+    await expect(page.locator('body')).not.toContainText('stmx.ai');
+
+    await page.getByRole('link', { name: '마지막으로' }).click();
+    await expect(page).toHaveURL(/page=3$/);
+    await expect(items).toHaveCount(2);
+    await expect(items.last()).toContainText('stmxdemo-07');
+    await page.getByRole('link', { name: '처음으로' }).click();
+    await expect(items.first()).toContainText('쪽 상품 30');
+
+    await chips.last().click();
+    await expect(items).toHaveCount(1);
+    await expect(items).toContainText('다른 상품');
+
+    await page.getByRole('button', { name: '로그인', exact: true }).click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await page.getByLabel('비밀번호').fill('x');
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await page.getByRole('button', { name: '로그인', exact: true }).click();
+    await expect(page.getByLabel('비밀번호')).toHaveValue('');
+    await db.demoProduct.deleteMany({ where: { id: { startsWith: 'page-' } } });
   });
 
   test('쿠키 덮어쓰기, 구매 → 귀속, 키 비노출', async ({ page, context, request }) => {

@@ -657,28 +657,149 @@
   overflow-wrap: anywhere;
 }
 
-.login-main {
-  max-width: 400px;
-  margin: 0 auto;
-  padding: 96px 20px 64px;
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
-.login-main h1 {
-  margin: 20px 0 8px;
-  font-size: 26px;
+.login-open {
+  padding: 9px 18px;
+  border: none;
+  border-radius: 8px;
+  background: #1c1917;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.login-open:hover {
+  background: #292524;
+}
+
+.login-brands {
+  margin-bottom: 20px;
+}
+
+.login-brands .shop-chip {
+  padding: 9px 16px;
+  font-size: 14px;
+  text-decoration: none;
+}
+
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.pager p {
+  margin: 0;
+  font-size: 14px;
+  color: #57534e;
+}
+
+.pager-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.pager-btn {
+  box-sizing: border-box;
+  min-width: 36px;
+  padding: 8px 11px;
+  border: 1px solid #d6d3d1;
+  border-radius: 8px;
+  background: #fff;
+  color: #44403c;
+  font-size: 13px;
+  line-height: 18px;
+  text-align: center;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+a.pager-btn:hover {
+  border-color: #1c1917;
+}
+
+.pager-btn.active {
+  background: #1c1917;
+  border-color: #1c1917;
+  color: #fff;
+}
+
+.pager-btn[aria-disabled='true'] {
+  background: transparent;
+  color: #a8a29e;
+}
+
+/* 좁은 화면에서는 현재 쪽 번호만 남겨 한 줄에 둔다 */
+@media (max-width: 520px) {
+  .pager-num:not(.active) {
+    display: none;
+  }
+}
+
+.login-modal {
+  box-sizing: border-box;
+  width: min(400px, calc(100vw - 32px));
+  padding: 0;
+  border: none;
+  border-radius: 14px;
+  color: #1c1917;
+  box-shadow: 0 24px 60px rgba(28, 25, 23, 0.28);
+}
+
+.login-modal::backdrop {
+  background: rgba(28, 25, 23, 0.5);
+}
+
+.login-modal .login-form {
+  padding: 24px;
+}
+
+.login-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.login-modal-head h2 {
+  margin: 0;
+  font-size: 20px;
   letter-spacing: -0.02em;
 }
 
-.login-main .shop-brand-title {
-  margin: 0;
+.login-modal-close {
+  width: 36px;
+  height: 36px;
+  margin-right: -8px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: #57534e;
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
 }
 
-.login-lede {
-  margin: 0 0 28px;
-  color: #57534e;
-  font-size: 15px;
-  line-height: 1.6;
-  word-break: keep-all;
+.login-modal-close:hover {
+  background: #f5f5f4;
+}
+
+.login-form .shop-buy-btn:disabled {
+  background: #78716c;
+  cursor: progress;
 }
 
 .login-form {

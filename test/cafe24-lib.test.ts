@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { assignIds, parseListIds, parseProduct } from '../scripts/cafe24-lib';
+import { assignIds, isChanged, parseListIds, parseProduct, toRow } from '../scripts/cafe24-lib';
 import { matchCategory } from '../src/lib/shop-category';
 import { catalog, type ScrapedProduct } from '../src/lib/rosak-catalog';
 
@@ -57,4 +57,11 @@ describe('rosak-products.json', () => {
     const cats = ['tote', 'shoulder', 'cross', 'slg', 'golf', 'etc'] as const;
     expect(catalog.products.filter((p) => !cats.some((c) => matchCategory(p.name, c)))).toEqual([]);
   });
+});
+
+it('순번만 밀린 상품은 갱신된 것으로 보지 않는다', () => {
+  const { id: _, ...data } = toRow(catalog.products[0], 1);
+  expect(isChanged(undefined, data)).toBe(true);
+  expect(isChanged({ ...data, no: 9 }, data)).toBe(false);
+  expect(isChanged({ ...data, price: 1 }, data)).toBe(true);
 });

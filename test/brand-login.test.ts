@@ -2,7 +2,9 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type http from 'node:http';
 import { NextRequest } from 'next/server';
 import { db } from '@/lib/db';
+import { registeredBrands } from '@/lib/brands';
 import { brandPageLinks } from '@/lib/creator-links';
+import { paging } from '@/lib/paging';
 import { createSession, findSession, SESSION_COOKIE } from '@/lib/brand-session';
 import { POST as login } from '@/app/api/brand/login/route';
 import { POST as logout } from '@/app/api/brand/logout/route';
@@ -34,8 +36,8 @@ const post = (email: string, password: string, headers: Record<string, string> =
 describe('브랜드 로그인', () => {
   it('담당자는 상품 목록으로 가고, DB 에는 토큰의 해시만 남는다', async () => {
     const r = await post(' rosa.k@stmx.ai ', PASSWORD);
-    expect(r.status).toBe(303);
-    expect(r.headers.get('location')).toBe('/shop');
+    expect(r.status).toBe(200);
+    expect(await r.json()).toEqual({ ok: true });
     expect(r.headers.get('set-cookie')).toMatch(/Max-Age=43200.*Secure.*HttpOnly.*SameSite=lax/i);
     const token = r.cookies.get(SESSION_COOKIE)!.value;
     expect(await findSession(token)).toMatchObject({ email: 'rosa.k@stmx.ai', brandId: 'b-rosak', brandSlug: 'rosa-k', brandName: 'ROSA.K' });
@@ -43,24 +45,25 @@ describe('브랜드 로그인', () => {
   });
 
   it.each([
-    ['rosa.k@stmx.ai', 'wrong', 'invalid'],
-    ['', '', 'invalid'],
-    ['biz@stmx.ai', PASSWORD, 'not_brand'],
-    ['xrosa.k@stmx.ai', PASSWORD, 'not_brand'],
-    ['busy@stmx.ai', PASSWORD, 'busy'],
-    ['down@stmx.ai', PASSWORD, 'unavailable'],
-  ])('%s / %s 는 %s 로 거절한다', async (email, password, error) => {
+    ['rosa.k@stmx.ai', 'wrong', 'invalid', 401],
+    ['', '', 'invalid', 401],
+    ['biz@stmx.ai', PASSWORD, 'not_brand', 403],
+    ['xrosa.k@stmx.ai', PASSWORD, 'not_brand', 403],
+    ['busy@stmx.ai', PASSWORD, 'busy', 429],
+    ['down@stmx.ai', PASSWORD, 'unavailable', 503],
+  ])('%s / %s 는 %s 로 거절한다', async (email, password, error, status) => {
     const r = await post(email, password);
-    expect(r.headers.get('location')).toBe(`/login?error=${error}`);
+    expect(r.status).toBe(status);
+    expect(await r.json()).toEqual({ error });
     expect(r.headers.get('set-cookie')).toBeNull();
     expect(await db.brandSession.count()).toBe(0);
   });
 
   it('환경 변수가 없거나 brands 를 못 읽으면 들이지 않는다', async () => {
     process.env.SUPABASE_SERVICE_ROLE_KEY = 'wrong';
-    expect((await post('rosa.k@stmx.ai', PASSWORD)).headers.get('location')).toBe('/login?error=unavailable');
+    expect((await post('rosa.k@stmx.ai', PASSWORD)).status).toBe(503);
     delete process.env.SUPABASE_SERVICE_ROLE_KEY;
-    expect((await post('rosa.k@stmx.ai', PASSWORD)).headers.get('location')).toBe('/login?error=unavailable');
+    expect((await post('rosa.k@stmx.ai', PASSWORD)).status).toBe(503);
   });
 
   it('다른 사이트에서 보낸 로그인은 403', async () => {
@@ -99,6 +102,26 @@ describe('브랜드 로그인', () => {
     expect([...(await brandPageLinks('b-rosak'))]).toEqual([['stmxdemo-01', 'https://stmx.ai/go/AbCd1234']]);
     process.env.SUPABASE_SERVICE_ROLE_KEY = 'wrong';
     expect((await brandPageLinks('b-rosak')).size).toBe(0);
+  });
+
+  it('첫 화면의 브랜드는 담당자가 있는 브랜드뿐이고 이메일은 주지 않는다', async () => {
+    expect(await registeredBrands()).toEqual([
+      { id: 'b-rosak', slug: 'rosa-k', name: 'ROSA.K' },
+      { id: 'b-other', slug: 'other', name: '다른 브랜드' },
+    ]);
+    process.env.SUPABASE_SERVICE_ROLE_KEY = 'wrong';
+    expect(await registeredBrands()).toBeNull();
+  });
+
+  it.each([
+    [174, undefined, 1, 8, [1, 2, 3, 4, 5]],
+    [174, '5', 5, 8, [3, 4, 5, 6, 7]],
+    [174, '99', 8, 8, [4, 5, 6, 7, 8]],
+    [174, '-1', 1, 8, [1, 2, 3, 4, 5]],
+    [48, '2', 2, 2, [1, 2]],
+    [0, '3', 1, 1, [1]],
+  ])('상품 %i개, page=%s', (total, raw, page, last, pages) => {
+    expect(paging(total, raw)).toEqual({ page, last, pages, skip: (page - 1) * 24 });
   });
 
   it('로그인 경로는 기본 인증 없이 열린다', () => {

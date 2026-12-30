@@ -82,3 +82,8 @@ export function toRow(p: CatalogProduct, no: number) {
     originalUrl: p.url, store: 'ROSA.K', kind: 'etc', sourceProductId: p.cafe24No,
   };
 }
+
+/** 이미 있는 행과 비교해 순번(no) 말고 바뀐 값이 있는지 본다. 새 상품이면 참. */
+export function isChanged(old: Record<string, unknown> | undefined, data: Omit<ReturnType<typeof toRow>, 'id'>): boolean {
+  return !old || Object.entries(data).some(([k, v]) => k !== 'no' && old[k] !== v);
+}

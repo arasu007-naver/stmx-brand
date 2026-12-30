@@ -7,6 +7,8 @@ const USERS = ['rosa.k@stmx.ai', 'other@brand.test', 'biz@stmx.ai', 'xrosa.k@stm
 const BRANDS = [
   { id: 'b-rosak', slug: 'rosa-k', display_name: 'ROSA.K', contact_email: ' Rosa.K@stmx.ai' },
   { id: 'b-other', slug: 'other', display_name: '다른 브랜드', contact_email: 'other@brand.test' },
+  { id: 'b-blank', slug: 'blank', display_name: '담당자 없음', contact_email: ' ' },
+  { id: 'b-null', slug: 'null', display_name: '담당자 없음', contact_email: null },
 ];
 
 export const handler: http.RequestListener = async (req, res) => {
@@ -29,8 +31,9 @@ export const handler: http.RequestListener = async (req, res) => {
   if (url.pathname === '/auth/v1/logout') return send(204, null);
   if (url.pathname === '/rest/v1/brands') {
     if (req.headers.apikey !== KEYS.service) return send(401, { message: 'permission denied' });
+    if (url.searchParams.get('contact_email') === 'not.is.null') return send(200, BRANDS.filter((b) => b.contact_email !== null));
     const pattern = (url.searchParams.get('contact_email') ?? '').replace(/^ilike\.%|%$/g, '').replace(/\\/g, '');
-    return send(200, BRANDS.filter((b) => b.contact_email.toLowerCase().includes(pattern)));
+    return send(200, BRANDS.filter((b) => b.contact_email?.toLowerCase().includes(pattern)));
   }
   if (url.pathname === '/rest/v1/rpc/brand_page_links') {
     if (req.headers.apikey !== KEYS.service) return send(401, { message: 'permission denied' });
