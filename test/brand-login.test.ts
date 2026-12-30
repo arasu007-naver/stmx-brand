@@ -2,6 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type http from 'node:http';
 import { NextRequest } from 'next/server';
 import { db } from '@/lib/db';
+import { brandPageLinks } from '@/lib/creator-links';
 import { createSession, findSession, SESSION_COOKIE } from '@/lib/brand-session';
 import { POST as login } from '@/app/api/brand/login/route';
 import { POST as logout } from '@/app/api/brand/logout/route';
@@ -92,6 +93,12 @@ describe('브랜드 로그인', () => {
     expect(j.logs.map((l) => l.productId)).toEqual(['T-OTHER']);
     await db.demoClickLog.deleteMany();
     await db.demoProduct.deleteMany({ where: { id: { in: ['T-ROSAK', 'T-OTHER'] } } });
+  });
+
+  it('목록 링크는 올바른 코드만 쓰고, 조회에 실패하면 빈 목록이다', async () => {
+    expect([...(await brandPageLinks('b-rosak'))]).toEqual([['stmxdemo-01', 'https://stmx.ai/go/AbCd1234']]);
+    process.env.SUPABASE_SERVICE_ROLE_KEY = 'wrong';
+    expect((await brandPageLinks('b-rosak')).size).toBe(0);
   });
 
   it('로그인 경로는 기본 인증 없이 열린다', () => {

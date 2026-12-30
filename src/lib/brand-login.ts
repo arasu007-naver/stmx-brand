@@ -1,6 +1,7 @@
 import 'server-only';
 import { createClient } from '@supabase/supabase-js';
 import type { Brand } from '@/lib/brand-session';
+import { CLIENT_OPTIONS, supabaseAdmin, supabaseUrl } from '@/lib/supabase-admin';
 
 export type LoginError = 'invalid' | 'not_brand' | 'busy' | 'unavailable';
 export type LoginResult = { ok: true; email: string; brand: Brand } | { ok: false; error: LoginError };
@@ -14,16 +15,15 @@ const norm = (v: string | null | undefined) => (v ?? '').trim().toLowerCase();
  * 같은 사용자. 여러 브랜드에 걸리면 먼저 등록된 브랜드다. 확인하지 못하면 들이지 않는다.
  */
 export async function loginBrand(email: string, password: string): Promise<LoginResult> {
-  const url = process.env['NEXT_PUBLIC_SUPABASE_URL'] || process.env.SUPABASE_URL;
+  const url = supabaseUrl();
   const publicKey = process.env['NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY'];
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !publicKey || !serviceKey) {
+  const admin = supabaseAdmin();
+  if (!url || !publicKey || !admin) {
     console.error('[brand-login] Supabase 환경 변수가 없습니다.');
     return { ok: false, error: 'unavailable' };
   }
-  const options = { auth: { persistSession: false, autoRefreshToken: false } };
 
-  const auth = createClient(url, publicKey, options);
+  const auth = createClient(url, publicKey, CLIENT_OPTIONS);
   const { data, error } = await auth.auth.signInWithPassword({ email: email.trim(), password });
   if (error || !data.user) {
     if (error?.code === 'invalid_credentials' || error?.status === 400) return { ok: false, error: 'invalid' };
@@ -35,7 +35,7 @@ export async function loginBrand(email: string, password: string): Promise<Login
   // 비밀번호 확인에만 쓴다. 로그인 상태는 이 앱의 BrandSession 이 들고 있으므로 방금 만든 세션은 지운다.
   await auth.auth.signOut({ scope: 'local' });
 
-  const { data: rows, error: readError } = await createClient(url, serviceKey, options)
+  const { data: rows, error: readError } = await admin
     .from('brands')
     .select('id, slug, display_name, contact_email')
     .ilike('contact_email', `%${userEmail.replace(/[\\%_]/g, (c) => `\\${c}`)}%`)

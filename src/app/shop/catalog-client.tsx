@@ -5,6 +5,8 @@ import { matchCategory, type CategoryKey } from '@/lib/shop-category';
 
 export type CatalogItem = {
   id: string;
+  /** 제휴 링크. 없으면 이 사이트의 판매 페이지로 간다. */
+  link: string | null;
   no: number | null;
   productNo: string | null;
   sku: string | null;
@@ -109,10 +111,12 @@ export function CatalogClient({ products, showCategories }: { products: CatalogI
         {filtered.map((p, idx) => {
           const finalPrice = p.finalPrice ?? p.price;
           const rate = discountRate(p.regularPrice, finalPrice);
+          // 제휴 링크는 쇼핑몰로 나가므로 목록을 남겨 두고 새 탭에서 연다
+          const linkProps = p.link ? { href: p.link, target: '_blank', rel: 'noopener' } : { href: `/shop/products/${p.id}` };
           const staggerStyle = { '--item-delay': `${(idx % 8) * 45}ms` } as CSSProperties;
           return (
             <li key={p.id} data-testid="shop-item" className="shop-card is-revealed" style={staggerStyle}>
-              <a href={`/shop/products/${p.id}`} className="shop-card-img-wrap">
+              <a {...linkProps} className="shop-card-img-wrap">
                 {p.soldOut ? (
                   <span className="shop-card-badge">품절</span>
                 ) : (
@@ -127,7 +131,7 @@ export function CatalogClient({ products, showCategories }: { products: CatalogI
                   <span>{p.id}</span>
                   {p.productNo && <span>#{p.productNo}</span>}
                 </div>
-                <a href={`/shop/products/${p.id}`} className="shop-card-title">
+                <a {...linkProps} className="shop-card-title">
                   {p.name}
                 </a>
                 <div className="shop-price-row">

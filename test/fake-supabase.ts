@@ -32,6 +32,12 @@ export const handler: http.RequestListener = async (req, res) => {
     const pattern = (url.searchParams.get('contact_email') ?? '').replace(/^ilike\.%|%$/g, '').replace(/\\/g, '');
     return send(200, BRANDS.filter((b) => b.contact_email.toLowerCase().includes(pattern)));
   }
+  if (url.pathname === '/rest/v1/rpc/brand_page_links') {
+    if (req.headers.apikey !== KEYS.service) return send(401, { message: 'permission denied' });
+    return send(200, JSON.parse(body).p_brand_id === 'b-rosak'
+      ? [{ product_id: 'stmxdemo-01', code: 'AbCd1234' }, { product_id: 'stmxdemo-02', code: 'bad/code' }]
+      : []);
+  }
   send(404, {});
 };
 

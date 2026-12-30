@@ -18,6 +18,7 @@ STMX가 브랜드에 제공하는 브랜드 페이지 서비스 (brand.stmx.ai).
 
 - 계정은 공유 Supabase의 이메일·비밀번호 계정입니다. 이메일이 `brands.contact_email`과 같으면 그 브랜드의 담당자입니다(stmx-biz와 같은 기준). 관리자(`is_admin`)라도 담당자로 적혀 있지 않으면 들어올 수 없습니다.
 - 로그인은 12시간 유지됩니다. 상태는 SQLite의 `BrandSession`에 있습니다. `contact_email`을 바꿔도 이미 로그인한 사람은 만료될 때까지 남으므로, 바로 끊으려면 그 행을 지웁니다.
+- 목록의 상품 링크는 `biz@stmx.ai`가 크리에이터로 발행한 제휴 링크(`stmx.ai/go/…`)이고 새 탭에서 쇼핑몰 상품 페이지를 엽니다. 링크가 없는 상품은 `/shop/products/<id>`로 갑니다. 상품을 추가하면 stmx-web의 `sqls/issue_biz_creator_links.sql`을 다시 실행해 링크를 발행합니다.
 - 상품은 `DemoProduct.brandSlug`로 브랜드에 묶입니다. 값은 `brands.slug`와 같아야 합니다.
 
 ### 브랜드 추가

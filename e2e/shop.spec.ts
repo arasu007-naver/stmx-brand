@@ -56,6 +56,8 @@ test.describe('가상상점', () => {
     await expect(page.getByRole('heading', { name: 'ROSA.K 상품 목록' })).toBeVisible();
     await expect(page.getByTestId('shop-item')).toHaveCount(20);
     await expect(page.getByText('다른 상품')).toHaveCount(0);
+    const linked = page.getByRole('link', { name: '상품 1', exact: true }).last();
+    await expect(linked).toHaveAttribute('href', 'https://stmx.ai/go/AbCd1234');
     await page.getByRole('link', { name: '상품 3', exact: true }).last().click();
     await expect(page).toHaveURL(/\/shop\/products\/stmxdemo-03$/);
     await expect(page.getByTestId('tracking-status')).toBeVisible();

@@ -1,5 +1,6 @@
 import { db } from '@/lib/db';
 import { requireSession } from '@/lib/brand-session';
+import { brandPageLinks } from '@/lib/creator-links';
 import { retiredIds, rosakDetail, ROSAK_SLUG } from '@/lib/rosak-catalog';
 import { CatalogClient } from './catalog-client';
 import { ShopFrame } from './shop-frame';
@@ -9,10 +10,13 @@ export const metadata = { title: '상품 목록 — STMX 브랜드 페이지' };
 
 export default async function Shop() {
   const session = await requireSession();
-  const products = await db.demoProduct.findMany({
-    where: { brandSlug: session.brandSlug, id: { notIn: retiredIds } },
-    orderBy: [{ no: 'asc' }, { id: 'asc' }],
-  });
+  const [products, links] = await Promise.all([
+    db.demoProduct.findMany({
+      where: { brandSlug: session.brandSlug, id: { notIn: retiredIds } },
+      orderBy: [{ no: 'asc' }, { id: 'asc' }],
+    }),
+    brandPageLinks(session.brandId),
+  ]);
 
   return (
     <ShopFrame brandName={session.brandName} manager={session}>
@@ -36,6 +40,7 @@ export default async function Shop() {
             showCategories={session.brandSlug === ROSAK_SLUG}
             products={products.map((p) => ({
               id: p.id,
+              link: links.get(p.id) ?? null,
               no: p.no,
               productNo: p.productNo,
               sku: p.sku,
