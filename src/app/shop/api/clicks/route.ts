@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import { findSession, SESSION_COOKIE } from '@/lib/brand-session';
 import { db } from '@/lib/db';
 import { UUID_RE } from '@/lib/stmx-client';
 
@@ -68,9 +69,12 @@ export async function POST(req: NextRequest) {
 }
 
 export async function GET(req: NextRequest) {
+  const session = await findSession(req.cookies.get(SESSION_COOKIE)?.value);
+  if (!session) return NextResponse.json({ error: 'login required' }, { status: 401 });
   const limitParam = Number(req.nextUrl.searchParams.get('limit') ?? '50');
   const limit = Number.isFinite(limitParam) ? Math.min(Math.max(Math.trunc(limitParam), 1), 200) : 50;
   const logs = await db.demoClickLog.findMany({
+    where: { product: { brandSlug: session.brandSlug } },
     orderBy: { createdAt: 'desc' },
     take: limit,
     include: { product: { select: { id: true, name: true } } },

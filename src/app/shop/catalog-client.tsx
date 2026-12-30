@@ -33,7 +33,8 @@ function discountRate(regularPrice: number | null, finalPrice: number): number {
   return Math.round(((regularPrice - finalPrice) / regularPrice) * 100);
 }
 
-export function CatalogClient({ products }: { products: CatalogItem[] }) {
+/** 분류 규칙(shop-category)은 ROSA.K 상품명에 맞춘 것이라 다른 브랜드에서는 분류 단추를 숨긴다. */
+export function CatalogClient({ products, showCategories }: { products: CatalogItem[]; showCategories: boolean }) {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<CategoryKey>('all');
   const [sort, setSort] = useState<SortKey>('no');
@@ -70,12 +71,12 @@ export function CatalogClient({ products }: { products: CatalogItem[] }) {
         <input
           type="search"
           className="shop-search"
-          placeholder="상품명, DEMO-001, 상품번호, SKU 검색..."
+          placeholder="상품명, 상품번호, SKU 검색"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           aria-label="상품 검색"
         />
-        <div className="shop-chips" role="tablist" aria-label="카테고리 필터">
+        {showCategories && <div className="shop-chips" role="tablist" aria-label="카테고리 필터">
           {CATEGORIES.map((c) => (
             <button
               key={c.key}
@@ -86,7 +87,7 @@ export function CatalogClient({ products }: { products: CatalogItem[] }) {
               {c.label}
             </button>
           ))}
-        </div>
+        </div>}
         <select
           className="shop-select"
           value={sort}

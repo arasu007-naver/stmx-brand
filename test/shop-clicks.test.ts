@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { NextRequest } from 'next/server';
 import { db } from '@/lib/db';
+import { createSession, SESSION_COOKIE } from '@/lib/brand-session';
 import { middleware } from '@/middleware';
 import { POST as postClick, GET as getClicks } from '@/app/shop/api/clicks/route';
 
@@ -72,7 +73,8 @@ describe('shop click tracking', () => {
     expect(j2.deduplicated).toBe(true);
     expect(j2.id).toBe(j1.id);
 
-    const getRes = await getClicks(new NextRequest('https://brand.qoolla.com/shop/api/clicks?limit=10'));
+    const token = await createSession('a@b.c', { id: 'b', slug: 'rosa-k', name: 'ROSA.K' });
+    const getRes = await getClicks(new NextRequest('https://brand.qoolla.com/shop/api/clicks?limit=10', { headers: { cookie: `${SESSION_COOKIE}=${token}` } }));
     expect(getRes.status).toBe(200);
     const g = (await getRes.json()) as { ok: boolean; count: number; logs: { clickId: string; productId: string }[] };
     expect(g.count).toBe(1);

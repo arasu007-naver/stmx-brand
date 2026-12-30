@@ -56,6 +56,9 @@ model WebhookEvent {
 
 model DemoProduct {
   id                   String         @id
+  /// 이 상품을 파는 브랜드. 공유 Supabase 의 brands.slug 와 같은 값이다.
+  /// 기본값은 이 칼럼이 생기기 전의 상품이 모두 ROSA.K 라서 둔 것이다. 다른 브랜드 상품은 반드시 적어 넣는다.
+  brandSlug            String         @default("rosa-k")
   no                   Int?
   productNo            String?
   sku                  String?
@@ -72,6 +75,21 @@ model DemoProduct {
   orders               DemoOrder[]
   clicks               DemoClickLog[]
   code                 ProductCode?
+
+  @@index([brandSlug])
+}
+
+/// 브랜드 담당자의 로그인 상태. 쿠키에는 무작위 토큰만 두고 여기에는 그 해시만 둔다.
+model BrandSession {
+  tokenHash String   @id
+  email     String
+  brandId   String
+  brandSlug String
+  brandName String
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+
+  @@index([expiresAt])
 }
 
 model DemoClickLog {

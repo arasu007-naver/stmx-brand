@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-export const metadata = { title: 'ROSA.K · DEMO — STMX Brand Storefront' };
+export const metadata = { title: 'STMX 브랜드 페이지' };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (

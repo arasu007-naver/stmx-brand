@@ -2,6 +2,7 @@ import { defineConfig } from '@playwright/test';
 
 const APP = 3210;
 const MOCK = 4210;
+const SUPABASE = 4211;
 export const E2E = {
   app: `http://localhost:${APP}`,
   key: 'stmx_live_e2e_dummykey_0123456789',
@@ -16,6 +17,12 @@ export default defineConfig({
   fullyParallel: false,
   use: { baseURL: E2E.app, httpCredentials: { username: E2E.user, password: E2E.pass } },
   webServer: [
+    {
+      command: 'npx tsx test/fake-supabase.ts',
+      port: SUPABASE,
+      reuseExistingServer: false,
+      env: { FAKE_SUPABASE_PORT: String(SUPABASE) },
+    },
     {
       command: 'npx tsx mock-stmx/server.ts',
       url: `http://localhost:${MOCK}/api/v1/me`,
@@ -45,6 +52,9 @@ export default defineConfig({
         DEMO_BASIC_AUTH_USER: E2E.user,
         DEMO_BASIC_AUTH_PASSWORD: E2E.pass,
         DATABASE_URL: 'file:./e2e.db',
+        NEXT_PUBLIC_SUPABASE_URL: `http://localhost:${SUPABASE}`,
+        NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test',
+        SUPABASE_SERVICE_ROLE_KEY: 'sb_secret_test',
       },
     },
   ],

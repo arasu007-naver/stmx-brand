@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import { E2E } from '../playwright.config';
 import { PrismaClient } from '@prisma/client';
 
@@ -7,11 +7,19 @@ const B = '22222222-2222-4222-8222-222222222222';
 const db = new PrismaClient({ datasources: { db: { url: 'file:./e2e.db' } } });
 const noAuth = { httpCredentials: undefined };
 
+async function login(page: Page, email: string, password = 'pass-1234') {
+  await page.goto('/login');
+  await page.getByLabel('이메일').fill(email);
+  await page.getByLabel('비밀번호').fill(password);
+  await page.getByRole('button', { name: '로그인' }).click();
+}
+
 test.beforeAll(async () => {
   await db.demoOrder.deleteMany();
   await db.demoProduct.deleteMany();
   for (let i = 1; i <= 20; i++)
     await db.demoProduct.create({ data: { id: `stmxdemo-${String(i).padStart(2, '0')}`, name: `상품 ${i}`, imageUrl: `https://img.test/${i}.jpg`, price: 10000 + i, kind: 'top' } });
+  await db.demoProduct.create({ data: { id: 'other-01', brandSlug: 'other', store: '다른 브랜드', name: '다른 상품', imageUrl: 'https://img.test/o.jpg', price: 5000, kind: 'top' } });
 });
 test.afterAll(() => db.$disconnect());
 
@@ -26,14 +34,43 @@ test.describe('가상상점', () => {
     expect((await fetch(`${E2E.app}/settings`)).status).toBe(401);
     expect((await fetch(`${E2E.app}/upload`)).status).toBe(401);
 
-    await page.goto('/');
-    await expect(page.getByTestId('demo-home-hero')).toBeVisible();
-    await expect(page.getByTestId('home-product-card')).toHaveCount(20);
+    for (const p of ['/', '/shop', '/shop/logs']) {
+      await page.goto(p);
+      await expect(page).toHaveURL(/\/login$/);
+    }
+    // 고객이 보는 판매 페이지에는 담당자용 메뉴와 귀속 상태가 없다
+    await page.goto('/shop/products/stmxdemo-01');
+    await expect(page.getByTestId('product-name')).toBeVisible();
+    await expect(page.getByTestId('tracking-status')).toHaveCount(0);
+    await expect(page.locator('nav')).toHaveCount(0);
   });
 
-  test('목록 20개, 쿠키 덮어쓰기, 구매 → 귀속, 키 비노출', async ({ page, context, request }) => {
-    await page.goto('/shop');
+  test('담당자는 자기 브랜드 상품만 보고, 상품을 누르면 판매 페이지로 간다', async ({ page }) => {
+    await login(page, 'rosa.k@stmx.ai', 'wrong');
+    await expect(page.getByTestId('login-error')).toContainText('올바르지 않습니다');
+    await login(page, 'biz@stmx.ai');
+    await expect(page.getByTestId('login-error')).toContainText('등록된 계정이 아닙니다');
+
+    await login(page, 'rosa.k@stmx.ai');
+    await expect(page).toHaveURL(/\/shop$/);
+    await expect(page.getByRole('heading', { name: 'ROSA.K 상품 목록' })).toBeVisible();
     await expect(page.getByTestId('shop-item')).toHaveCount(20);
+    await expect(page.getByText('다른 상품')).toHaveCount(0);
+    await page.getByRole('link', { name: '상품 3', exact: true }).last().click();
+    await expect(page).toHaveURL(/\/shop\/products\/stmxdemo-03$/);
+    await expect(page.getByTestId('tracking-status')).toBeVisible();
+    await page.goto('/shop/products/other-01');
+    await expect(page.getByTestId('tracking-status')).toHaveCount(0);
+
+    await page.goto('/shop');
+    await page.getByRole('button', { name: '로그아웃' }).click();
+    await expect(page).toHaveURL(/\/login$/);
+    await login(page, 'other@brand.test');
+    await expect(page.getByTestId('shop-item')).toHaveCount(1);
+    await expect(page.getByText('토트 · 쇼퍼')).toHaveCount(0);
+  });
+
+  test('쿠키 덮어쓰기, 구매 → 귀속, 키 비노출', async ({ page, context, request }) => {
     const bad = await request.get(`${E2E.app}/shop?stmx_click_id=not-a-uuid`);
     expect(bad.headers()['set-cookie']).toBeUndefined();
     const r = await request.get(`${E2E.app}/shop/products/stmxdemo-01?stmx_click_id=${A}`);

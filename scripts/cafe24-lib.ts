@@ -1,5 +1,5 @@
 // Cafe24 공개 상품 페이지 해석과 상품 id 배정 (네트워크·DB 없음)
-import type { Catalog, CatalogProduct, ProductOption, ScrapedProduct } from '../src/lib/rosak-catalog';
+import { ROSAK_SLUG, type Catalog, type CatalogProduct, type ProductOption, type ScrapedProduct } from '../src/lib/rosak-catalog';
 
 // 모든 상품에 똑같이 붙는 배너·공지 사진. 상품 설명이 아니라 뺀다.
 const COMMON_IMAGE = /\/(top|1pixel|ROSAK_notice|rosakinfo)\.jpg$/i;
@@ -77,7 +77,7 @@ export function assignIds(scraped: ScrapedProduct[], prev: Catalog): Catalog {
 /** DemoProduct 한 행. `no` 는 상점의 기본 진열 순서다. */
 export function toRow(p: CatalogProduct, no: number) {
   return {
-    id: p.id, no, productNo: p.cafe24No, sku: p.sku, name: p.name, imageUrl: p.images[0] ?? '',
+    id: p.id, brandSlug: ROSAK_SLUG, no, productNo: p.cafe24No, sku: p.sku, name: p.name, imageUrl: p.images[0] ?? '',
     price: p.price, regularPrice: p.regularPrice, instantDiscountPrice: null, finalPrice: p.price,
     originalUrl: p.url, store: 'ROSA.K', kind: 'etc', sourceProductId: p.cafe24No,
   };

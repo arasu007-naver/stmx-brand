@@ -8,6 +8,9 @@ export type ScrapedProduct = {
 export type CatalogProduct = { id: string } & ScrapedProduct;
 export type Catalog = { products: CatalogProduct[]; retired: { id: string; sku: string }[] };
 
+/** 공유 Supabase 의 brands.slug */
+export const ROSAK_SLUG = 'rosa-k';
+
 export const catalog: Catalog = data;
 
 // DB(DemoProduct)에 없는 쇼핑몰 정보 — 추가 사진, 상세 이미지, 옵션, 품절 여부.

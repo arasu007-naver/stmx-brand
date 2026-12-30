@@ -47,7 +47,7 @@ export function buildPlan(picked: Picked[], brandId: string, publicBase: string)
         naver_product_id: id, brand_name: BRAND_NAME, name: p.name, image_url: p.image_url, thumbnail: p.thumbnail,
         naver_url: p.naver_url, sale_price: priceOf(p), is_active: true,
       },
-      local: { id, name: p.name, imageUrl: p.image_url, price: priceOf(p), kind: m.clothing_kind, sourceProductId: p.id },
+      local: { id, brandSlug: BRAND_SLUG, store: BRAND_NAME, name: p.name, imageUrl: p.image_url, price: priceOf(p), kind: m.clothing_kind, sourceProductId: p.id },
     };
   });
   for (const c of cats.values()) kinds.get(c.clothing_kind)!.category_count++;

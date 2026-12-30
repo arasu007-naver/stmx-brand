@@ -1,50 +1,54 @@
 import { db } from '@/lib/db';
-import { retiredIds, rosakDetail } from '@/lib/rosak-catalog';
+import { requireSession } from '@/lib/brand-session';
+import { retiredIds, rosakDetail, ROSAK_SLUG } from '@/lib/rosak-catalog';
 import { CatalogClient } from './catalog-client';
+import { ShopFrame } from './shop-frame';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'ROSA.K — DEMO 브랜드 스토어' };
+export const metadata = { title: '상품 목록 — STMX 브랜드 페이지' };
 
 export default async function Shop() {
+  const session = await requireSession();
   const products = await db.demoProduct.findMany({
-    where: { id: { notIn: retiredIds } },
+    where: { brandSlug: session.brandSlug, id: { notIn: retiredIds } },
     orderBy: [{ no: 'asc' }, { id: 'asc' }],
   });
 
   return (
-    <main>
-      <section className="shop-hero">
-        <div>
-          <h1>ROSA.K · DEMO 공식 스토어</h1>
-          <p>STMX 크리에이터 어필리에이트 트래킹 시뮬레이션 스토어프론트 (1st-party 쿠키 · 7일 귀속 윈도우)</p>
-        </div>
-        <div style={{ fontSize: 13, color: '#a8a29e' }}>
-          총 <strong style={{ color: '#fff' }}>{products.length}</strong>개 상품
-        </div>
-      </section>
+    <ShopFrame brandName={session.brandName} manager={session}>
+      <main>
+        <section className="shop-hero">
+          <div>
+            <h1>{session.brandName} 상품 목록</h1>
+            <p>상품을 누르면 고객이 보는 판매 페이지로 이동합니다.</p>
+          </div>
+          <div style={{ fontSize: 13, color: '#a8a29e' }}>
+            총 <strong style={{ color: '#fff' }}>{products.length}</strong>개 상품
+          </div>
+        </section>
 
-      {products.length === 0 ? (
-        <div className="shop-panel">
-          <p>
-            상품이 없습니다. <code>npm run demo:import-cafe24</code>을 실행하세요.
-          </p>
-        </div>
-      ) : (
-        <CatalogClient
-          products={products.map((p) => ({
-            id: p.id,
-            no: p.no,
-            productNo: p.productNo,
-            sku: p.sku,
-            name: p.name,
-            imageUrl: p.imageUrl,
-            soldOut: rosakDetail(p.id)?.soldOut ?? false,
-            price: p.price,
-            regularPrice: p.regularPrice,
-            finalPrice: p.finalPrice,
-          }))}
-        />
-      )}
-    </main>
+        {products.length === 0 ? (
+          <div className="shop-panel" data-testid="shop-empty">
+            <p>아직 등록된 상품이 없습니다. STMX 담당자에게 상품 등록을 요청해 주세요.</p>
+          </div>
+        ) : (
+          <CatalogClient
+            showCategories={session.brandSlug === ROSAK_SLUG}
+            products={products.map((p) => ({
+              id: p.id,
+              no: p.no,
+              productNo: p.productNo,
+              sku: p.sku,
+              name: p.name,
+              imageUrl: p.imageUrl,
+              soldOut: rosakDetail(p.id)?.soldOut ?? false,
+              price: p.price,
+              regularPrice: p.regularPrice,
+              finalPrice: p.finalPrice,
+            }))}
+          />
+        )}
+      </main>
+    </ShopFrame>
   );
 }

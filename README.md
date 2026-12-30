@@ -1,10 +1,31 @@
-brand 제공 기능 테스트 예제 모음 프로젝트
+STMX가 브랜드에 제공하는 브랜드 페이지 서비스 (brand.stmx.ai). 브랜드 담당자가 로그인하면 자기 브랜드의 상품 목록이 열리고, 상품을 누르면 그 상품의 판매 페이지로 갑니다.
+
+아래의 상품 등록 API 예제도 함께 들어 있습니다.
 
 1. 상품 등록
 2. 상품 등록 상태 모니터링 stream receiver
 3. brand webhook 등록 및 webhook call 점검
 
 자세한 설계는 [docs/SPEC.md](docs/SPEC.md)를 봅니다.
+
+## 브랜드 페이지
+| 경로 | 볼 수 있는 사람 | 내용 |
+| --- | --- | --- |
+| `/login` | 모두 | 브랜드 담당자 로그인. `/`는 로그인 여부에 따라 `/shop` 또는 `/login`으로 간다 |
+| `/shop` | 담당자 | 자기 브랜드의 상품 목록 |
+| `/shop/logs` | 담당자 | 자기 브랜드 상품의 클릭·주문 로그 (상품이 없는 클릭은 나오지 않는다) |
+| `/shop/products/<id>` | 모두 | 상품 판매 페이지. 귀속 상태는 그 브랜드의 담당자에게만 보인다 |
+
+- 계정은 공유 Supabase의 이메일·비밀번호 계정입니다. 이메일이 `brands.contact_email`과 같으면 그 브랜드의 담당자입니다(stmx-biz와 같은 기준). 관리자(`is_admin`)라도 담당자로 적혀 있지 않으면 들어올 수 없습니다.
+- 로그인은 12시간 유지됩니다. 상태는 SQLite의 `BrandSession`에 있습니다. `contact_email`을 바꿔도 이미 로그인한 사람은 만료될 때까지 남으므로, 바로 끊으려면 그 행을 지웁니다.
+- 상품은 `DemoProduct.brandSlug`로 브랜드에 묶입니다. 값은 `brands.slug`와 같아야 합니다.
+
+### 브랜드 추가
+1. 공유 Supabase에 담당자 계정을 만들고 `brands.contact_email`에 적습니다. ROSA.K는 stmx-web의 `sqls/register_rosak_brand_account.sql`입니다.
+2. 그 브랜드의 상품을 `brandSlug`를 적어 `DemoProduct`에 넣습니다. 지금 있는 가져오기 스크립트는 ROSA.K 전용이라 새 브랜드에는 따로 만들어야 합니다. 상품이 없으면 빈 목록이 보입니다.
+
+### 이 버전으로 올릴 때
+칼럼과 표가 늘었으므로 새 이미지를 띄우기 전에 `prisma db push`를 한 번 실행합니다(기존 상품은 모두 `rosa-k`가 됩니다). 명령은 stmx-web `docker-deploy.md` §10에 있습니다.
 
 ## 구성
 - Next.js(App Router) 예제 앱: CSV 업로드 → 작업 진행(SSE, 폴링 폴백) → 웹훅 수신
@@ -37,14 +58,14 @@ DATABASE_URL=file:./dev.db
 `.env`는 `.gitignore` 대상이며 커밋하지 않습니다. Mock에서 웹훅 첫 시도를 일부러 실패시키려면 `MOCK_STMX_FAIL_FIRST_WEBHOOK=1` 또는 접수 요청에 `?fail_webhook=1`을 줍니다.
 
 ## 로컬 vtron을 STMX로 쓰는 방법
-Mock 대신 로컬에서 vtron을 띄운 경우 `STMX_API_BASE_URL`에 그 오리진(예: `http://localhost:3001`)을, `STMX_API_KEY`에 vtron이 발급한 `stmx_live_…` 키를 넣습니다. 이 저장소는 vtron 코드를 수정하지 않으며 vtron 로그인·세션을 쓰지 않습니다.
+Mock 대신 로컬에서 vtron을 띄운 경우 `STMX_API_BASE_URL`에 그 오리진(예: `http://localhost:3001`)을, `STMX_API_KEY`에 vtron이 발급한 `stmx_live_…` 키를 넣습니다. 이 저장소는 vtron 코드를 수정하지 않으며 vtron 세션을 쓰지 않습니다(계정만 같습니다).
 
 ## 웹훅 URL 제한
 - 공인 HTTPS 터널(ngrok 등)은 이 예제의 **범위 밖**입니다.
 - 로컬 vtron과 운영 STMX는 localhost·사설 IP·http 웹훅 URL을 **거부**합니다(https 공개 주소만 허용). `http://localhost:<port>`는 **Mock만 허용**합니다. 따라서 웹훅 수신 점검은 Mock으로 합니다.
 
 ## 환경 변수
-모두 서버 전용이며 `NEXT_PUBLIC_` 접두는 쓰지 않습니다.
+모두 서버 전용입니다. `NEXT_PUBLIC_` 접두가 붙은 둘은 stmx-biz와 `.env`를 같이 쓰려고 이름만 맞춘 것입니다.
 
 | 이름 | 설명 |
 | --- | --- |
@@ -54,7 +75,9 @@ Mock 대신 로컬에서 vtron을 띄운 경우 `STMX_API_BASE_URL`에 그 오�
 | `STMX_WEBHOOK_TOLERANCE_SEC` | 타임스탬프 허용 오차(초), 기본 30000 |
 | `PUBLIC_BASE_URL` | 이 앱의 외부 접근 주소 (웹훅 등록 URL 생성용) |
 | `DEMO_BASIC_AUTH_USER` / `DEMO_BASIC_AUTH_PASSWORD` | HTTP 기본 인증. 하나라도 비면 보호 경로 503 |
-| `SUPABASE_URL` / `SUPABASE_SERVICE_ROLE_KEY` | 시드 스크립트(`npm run demo:seed`) 전용. 서버·스크립트에서만 사용, 커밋 금지 |
+| `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | 브랜드 로그인. stmx-biz와 같은 이름·값이며 서버에서만 읽는다 |
+| `SUPABASE_SERVICE_ROLE_KEY` | 브랜드 로그인(담당 브랜드 조회)과 시드 스크립트. 서버·스크립트에서만 사용, 커밋 금지 |
+| `SUPABASE_URL` | 시드 스크립트(`npm run demo:seed`) |
 | `DATABASE_URL` | 예 `file:./dev.db` |
 | `MOCK_STMX_PORT` | Mock 포트, 기본 4010 |
 | `MOCK_STMX_API_KEY` | 없거나 `*`이면 `stmx_live_` 접두만 확인 |
@@ -105,7 +128,7 @@ npm run demo:seed
 4. `구매하기`를 누르면 서버가 `POST {STMX_API_BASE_URL}/api/v1/commerce/orders`로 전환을 보고합니다(쿠키가 없으면 보고하지 않음). STMX 키는 서버에서만 쓰입니다.
 5. STMX가 크리에이터에게 주문과 커미션을 귀속하고, 결과는 `/shop/orders/{주문번호}`에 표시됩니다.
 
-`/shop` 아래 경로는 기본 인증 없이 공개입니다.
+`/shop` 아래에는 기본 인증이 없습니다. 상품 목록과 로그는 브랜드 로그인이 필요하고 판매 페이지는 공개입니다.
 
 ### 데모 확인 절차
 1. 시드를 실행하고 앱을 띄웁니다(`npm run dev`).
