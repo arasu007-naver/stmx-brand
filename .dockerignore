@@ -1,0 +1,31 @@
+**/node_modules
+**/.next
+.git
+.gitignore
+.claude
+*.tsbuildinfo
+next-env.d.ts
+
+# 로컬 DB 와 백업 — 주문·클릭 기록이 들어 있다. 이미지는 공개 저장소에 올라가므로 절대 넣지 않는다
+**/*.db
+**/*.db-*
+
+# 시험 · 문서
+test
+e2e
+mock-stmx
+test-results
+playwright-report
+playwright.config.ts
+vitest.config.mts
+docs
+specs
+README.md
+
+Dockerfile
+.dockerignore
+*.sh
+
+# 비밀 값 — 맨 끝에 두어 위 규칙이 되살리지 못하게 한다
+**/.env*
+*.pem
