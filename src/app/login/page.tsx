@@ -7,6 +7,7 @@ import { brandPageLinks } from '@/lib/creator-links';
 import { PAGE_SIZE, paging } from '@/lib/paging';
 import { retiredIds, rosakDetail } from '@/lib/rosak-catalog';
 import { cached } from '@/lib/ttl-cache';
+import { Pager } from '../shop/pager';
 import { ProductCard } from '../shop/product-card';
 import { LogInFormModal } from './log-in-form-modal';
 import '../shop/shop.css';
@@ -65,45 +66,19 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
 async function BrandProducts({ brandId, slug, rawPage }: { brandId: string; slug: string; rawPage: string | undefined }) {
   const where = { brandSlug: slug, id: { notIn: retiredIds } };
   const total = await db.demoProduct.count({ where });
-  const { page, last, pages, skip } = paging(total, rawPage);
+  const state = paging(total, rawPage);
   const [products, links] = await Promise.all([
-    db.demoProduct.findMany({ where, orderBy: [{ updatedAt: 'desc' }, { no: 'asc' }, { id: 'asc' }], skip, take: PAGE_SIZE }),
+    db.demoProduct.findMany({ where, orderBy: [{ updatedAt: 'desc' }, { no: 'asc' }, { id: 'asc' }], skip: state.skip, take: PAGE_SIZE }),
     cached(`links:${brandId}`, TTL_MS, () => brandPageLinks(brandId), (v) => v.size > 0),
   ]);
 
-  const step = (label: string, to: number, disabled: boolean) =>
-    disabled ? (
-      <span className="pager-btn" aria-disabled="true">{label}</span>
-    ) : (
-      <Link href={`/login?brand=${encodeURIComponent(slug)}&page=${to}`} className="pager-btn">{label}</Link>
-    );
-
   return (
     <>
-      <div className="pager">
-        <p data-testid="total">총 <strong>{total.toLocaleString('ko-KR')}</strong>개 상품</p>
-        <nav className="pager-group" aria-label="쪽 이동">
-          {step('처음으로', 1, page === 1)}
-          {step('이전', page - 1, page === 1)}
-          {pages.map((n) => (
-            <Link
-              key={n}
-              href={`/login?brand=${encodeURIComponent(slug)}&page=${n}`}
-              className={`pager-btn pager-num ${n === page ? 'active' : ''}`}
-              aria-label={`${n}쪽`}
-              aria-current={n === page ? 'page' : undefined}
-            >
-              {n}
-            </Link>
-          ))}
-          {step('다음', page + 1, page === last)}
-          {step('마지막으로', last, page === last)}
-        </nav>
-      </div>
+      <Pager total={total} state={state} move={{ href: (n) => `/login?brand=${encodeURIComponent(slug)}&page=${n}` }} />
       {total === 0 ? (
         <div className="shop-panel" data-testid="shop-empty">아직 등록된 상품이 없습니다.</div>
       ) : (
-        <ul key={`${slug}-${page}`} data-testid="shop-list" className="shop-grid">
+        <ul key={`${slug}-${state.page}`} data-testid="shop-list" className="shop-grid">
           {products.map((p, i) => (
             <ProductCard
               key={p.id}

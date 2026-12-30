@@ -2,6 +2,8 @@
 
 import { useMemo, useState } from 'react';
 import { matchCategory, type CategoryKey } from '@/lib/shop-category';
+import { PAGE_SIZE, paging } from '@/lib/paging';
+import { Pager } from './pager';
 import { discountRate, ProductCard, type CatalogItem } from './product-card';
 
 type SortKey = 'no' | 'price_asc' | 'price_desc' | 'discount_desc';
@@ -21,6 +23,7 @@ export function CatalogClient({ products, showCategories }: { products: CatalogI
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<CategoryKey>('all');
   const [sort, setSort] = useState<SortKey>('no');
+  const [page, setPage] = useState(1);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -48,6 +51,9 @@ export function CatalogClient({ products, showCategories }: { products: CatalogI
     return sorted;
   }, [products, query, category, sort]);
 
+  const state = paging(filtered.length, String(page));
+  const shown = filtered.slice(state.skip, state.skip + PAGE_SIZE);
+
   return (
     <>
       <div className="shop-controls">
@@ -56,7 +62,7 @@ export function CatalogClient({ products, showCategories }: { products: CatalogI
           className="shop-search"
           placeholder="상품명, 상품번호, SKU 검색"
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={(e) => { setQuery(e.target.value); setPage(1); }}
           aria-label="상품 검색"
         />
         {showCategories && <div className="shop-chips" role="tablist" aria-label="카테고리 필터">
@@ -65,7 +71,7 @@ export function CatalogClient({ products, showCategories }: { products: CatalogI
               key={c.key}
               type="button"
               className={`shop-chip ${category === c.key ? 'active' : ''}`}
-              onClick={() => setCategory(c.key)}
+              onClick={() => { setCategory(c.key); setPage(1); }}
             >
               {c.label}
             </button>
@@ -74,7 +80,7 @@ export function CatalogClient({ products, showCategories }: { products: CatalogI
         <select
           className="shop-select"
           value={sort}
-          onChange={(e) => setSort(e.target.value as SortKey)}
+          onChange={(e) => { setSort(e.target.value as SortKey); setPage(1); }}
           aria-label="정렬"
         >
           <option value="no">기본순</option>
@@ -84,12 +90,10 @@ export function CatalogClient({ products, showCategories }: { products: CatalogI
         </select>
       </div>
 
-      <p style={{ fontSize: 13, color: '#78716c', margin: '0 0 14px' }}>
-        표시 중: <strong>{filtered.length}</strong> / 전체 {products.length}개 상품
-      </p>
+      <Pager total={filtered.length} state={state} move={{ onPage: setPage }} />
 
-      <ul key={`${category}-${sort}`} data-testid="shop-list" className="shop-grid">
-        {filtered.map((p, idx) => <ProductCard key={p.id} product={p} index={idx} />)}
+      <ul key={`${category}-${sort}-${state.page}`} data-testid="shop-list" className="shop-grid">
+        {shown.map((p, idx) => <ProductCard key={p.id} product={p} index={idx} />)}
       </ul>
     </>
   );

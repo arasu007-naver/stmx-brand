@@ -107,6 +107,23 @@ test.describe('가상상점', () => {
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await page.getByRole('button', { name: '로그인', exact: true }).click();
     await expect(page.getByLabel('비밀번호')).toHaveValue('');
+    await page.keyboard.press('Escape');
+
+    // 담당자 목록도 24개씩이고, 검색하면 첫 쪽으로 돌아간다
+    await login(page, 'rosa.k@stmx.ai');
+    await expect(page).toHaveURL(/\/shop$/);
+    await page.waitForLoadState('networkidle'); // 화면이 반응할 준비가 된 뒤에 누른다
+    await expect(items).toHaveCount(24);
+    await expect(page.getByRole('button', { name: '이전' })).toBeDisabled();
+    await page.getByRole('button', { name: '마지막으로' }).click();
+    await expect(items).toHaveCount(2);
+    await expect(page.getByRole('button', { name: '3쪽' })).toHaveAttribute('aria-current', 'page');
+    await page.getByLabel('상품 검색').fill('쪽 상품');
+    await expect(page.getByTestId('total')).toHaveText('총 30개 상품');
+    await expect(items).toHaveCount(24);
+    await expect(page.getByRole('button', { name: '1쪽' })).toHaveAttribute('aria-current', 'page');
+    await page.getByRole('button', { name: '다음' }).click();
+    await expect(items).toHaveCount(6);
     await db.demoProduct.deleteMany({ where: { id: { startsWith: 'page-' } } });
   });
 

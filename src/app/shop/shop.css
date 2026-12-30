@@ -726,8 +726,14 @@
   text-align: center;
   text-decoration: none;
   white-space: nowrap;
+  font-family: inherit;
 }
 
+button.pager-btn:enabled {
+  cursor: pointer;
+}
+
+button.pager-btn:enabled:hover,
 a.pager-btn:hover {
   border-color: #1c1917;
 }
@@ -738,6 +744,7 @@ a.pager-btn:hover {
   color: #fff;
 }
 
+.pager-btn:disabled,
 .pager-btn[aria-disabled='true'] {
   background: transparent;
   color: #a8a29e;
